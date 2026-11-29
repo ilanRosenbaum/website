@@ -93,18 +93,7 @@ export default function HomeGalaxy({ activeSystem, places, children }: { activeS
       flight.current.push(animation);
       return animation;
     }
-    if (id === "home" && activeSystem === "richAndFrank") {
-      const neighbor = sky.querySelector<HTMLElement>(".returning-scenery");
-      if (neighbor) {
-        // On narrow screens the world-space starting position is beyond the
-        // right edge. Bring the preview inside for the fade, then let that
-        // offset reach zero with the camera so the home handoff stays exact.
-        const right = Math.max(...[neighbor, ...Array.from(neighbor.querySelectorAll(".system-arrow, .system-label"))]
-          .map(element => element.getBoundingClientRect().right));
-        const shift = Math.min(0, bounds.right - 8 - right);
-        if (shift) move(neighbor, [`translate(-50%, -50%) translateX(${shift}px)`, "translate(-50%, -50%)"]);
-      }
-    }
+    // Returning scenery fades in at its world coordinates; only the camera pans.
     const crossing = move(world.current, [camera(here.x, here.y), camera(there.x, there.y)]);
     const backdrop = sky.closest("[data-hex-scene]")?.parentElement?.querySelector(".galaxy-sky");
     if (backdrop) move(backdrop, [camera(0, 0), camera(there.x - here.x, there.y - here.y)]);
