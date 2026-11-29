@@ -29,7 +29,7 @@ const SierpinskiPage: React.FC<{ pageId: string }> = ({ pageId }) => {
     return <div className="h-screen w-screen bg-black/90 fixed overflow-hidden" />;
   }
 
-  return <SierpinskiHexagon config={config} />;
+  return <SierpinskiHexagon config={config} galaxySystem={pageId === "home" || pageId === "links" ? pageId : undefined} />;
 };
 
 export default SierpinskiPage;

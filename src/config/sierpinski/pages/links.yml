@@ -33,9 +33,7 @@ page:
   title: Links
   titleSize: max(3vw, 3vh)
   backButton:
-    exists: true
-    to: /
-    textColor: '#4c0013'
+    exists: false
   confusedButton:
     link: https://thoughts.melonking.net/thoughts/every-site-needs-a-links-page-why-linking-matters
   actions:

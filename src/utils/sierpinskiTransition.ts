@@ -9,8 +9,8 @@ export const performTransitionAndRedirect = (hexagonId: number, url: string, nav
     return;
   }
 
-  const svg = document.querySelector("svg");
-  const hexagon = document.querySelector(`#hexagon-${hexagonId}`);
+  const hexagon = document.querySelector<SVGPolygonElement>(`#hexagon-${hexagonId}`);
+  const svg = hexagon?.ownerSVGElement;
 
   if (svg && hexagon) {
     if (svg.getAttribute("data-nav-transition") === "running") {

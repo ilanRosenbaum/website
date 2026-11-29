@@ -18,6 +18,7 @@ import BackButton from "./BackButton";
 import { imageCache } from "./ImageCache";
 import { COLORS, Footer } from "../Constants";
 import FastModeToggle from "./FastModeToggle";
+import HomeGalaxy, { GalaxySky } from "./HomeGalaxy";
 
 export type HexSection = "right" | "bottomRight" | "bottomLeft" | "left" | "topLeft" | "topRight";
 
@@ -175,37 +176,17 @@ async function addPatterns(defs: d3.Selection<SVGDefsElement, unknown, null, und
     return configs;
   };
 
-  // Get all image loading promises
-  const imageLoadPromises = getAllConfigs(config).flatMap(({ config: cfg, path }) =>
+  // Install each cover independently; one slow request must not blank the map.
+  await Promise.all(getAllConfigs(config).flatMap(({ config: cfg, path }) =>
     Object.entries(cfg.images).map(async ([key, imagePath]) => {
       const uniqueId = generateUniqueId(cfg, key, path);
-      const thumbPath = getThumbPath(imagePath);
-
-      try {
-        // Try thumbnail first
-        const imageUrl = await imageCache.getImage(thumbPath);
-        // Preload original in background
-        imageCache.getImage(imagePath).catch(console.error);
-        return { uniqueId, imageUrl };
-      } catch (error) {
-        // Fallback to original
-        console.warn(`Failed to load thumbnail for ${imagePath}, falling back to original`);
-        const imageUrl = await imageCache.getImage(imagePath);
-        return { uniqueId, imageUrl };
-      }
+      const url = await imageCache.getImage(getThumbPath(imagePath)) || await imageCache.getImage(imagePath);
+      if (url) createPattern(uniqueId, url);
     })
-  );
-
-  // Load all images concurrently
-  const results = await Promise.all(imageLoadPromises);
-
-  // Create patterns for all loaded images
-  results.forEach(({ uniqueId, imageUrl }) => {
-    createPattern(uniqueId, imageUrl);
-  });
+  ));
 }
 
-const SierpinskiHexagon: React.FC<{ config: HexagonConfig }> = ({ config }) => {
+const SierpinskiHexagon: React.FC<{ config: HexagonConfig; galaxySystem?: "home" | "links" }> = ({ config, galaxySystem }) => {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const isTransitioningRef = useRef(false);
   const navigate = useNavigate();
@@ -322,6 +303,12 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig }> = ({ config }) => {
 
       const currentHexagonId = hexagonCounter;
       const targetLevel = currentConfig.targetLevels[section as HexSection];
+      // Reserve the section ID, but don't draw a transparent hit area for an empty slot.
+      if (level === 3 && isMainHexagon && targetLevel === 0 && !currentConfig.config?.[section] &&
+          !currentConfig.actions[section] && !getTextForSection(currentConfig.text, section)) {
+        hexagonCounter++;
+        return;
+      }
       const groupClass = `hexagon-group-${level < 4 ? currentHexagonId : (hexIdOverride ?? 0)}`;
       const group = svg.append("g").attr("class", groupClass);
 
@@ -361,7 +348,7 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig }> = ({ config }) => {
             .attr("stroke-width", "0.4")
             .attr("opacity", style.opacity)
             .style("filter", `drop-shadow(0 0px 1em ${dropShadowColor})`)
-            .attr("fill", `url(#${uniqueId})`);
+            .attr("fill", `url(#${uniqueId}) ${style.fill}`);
         } else {
           group
             .append("polygon")
@@ -550,7 +537,9 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig }> = ({ config }) => {
     return () => {
       window.removeEventListener("mousemove", handleMouseMove);
     };
-  }, [config, geometry]);
+  }, [config, geometry, dimensions]);
+
+  const map = <svg ref={svgRef} style={{ position: "relative", zIndex: 1 }} />;
 
   return (
     <div className="h-screen w-screen bg-black/90 fixed overflow-hidden">
@@ -611,9 +600,12 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig }> = ({ config }) => {
           </div>
         )}
       </div>
-      <div className="items-center justify-center">
-        <svg ref={svgRef} style={{ position: "relative", zIndex: 1 }} />
-      </div>
+      {galaxySystem ? <HomeGalaxy key={galaxySystem} activeSystem={galaxySystem}>{map}</HomeGalaxy> : (
+        <div className="items-center justify-center">
+          <GalaxySky system={location.pathname.startsWith("/links/") ? "links" : "home"} />
+          {map}
+        </div>
+      )}
       <div className="absolute bottom-0 left-0 right-0">
         <Footer />
       </div>

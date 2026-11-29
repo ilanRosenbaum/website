@@ -23,9 +23,6 @@ page:
     left:
       type: transition
       to: /software
-    topLeft:
-      type: transition
-      to: /links
     topRight:
       type: transition
       to: /writing
@@ -41,9 +38,6 @@ page:
       view: app
     left:
       pageId: software
-      view: app
-    topLeft:
-      pageId: links
       view: app
     topRight:
       pageId: writing
