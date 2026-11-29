@@ -145,7 +145,7 @@ export function throttle<F extends (...args: any[]) => any>(func: F, limit: numb
   };
 }
 
-function getThumbPath(originalPath: string): string {
+export function getThumbPath(originalPath: string): string {
   // Extract the base filename and extension
   const lastSlashIndex = originalPath.lastIndexOf("/");
   const filename = originalPath.substring(lastSlashIndex + 1);

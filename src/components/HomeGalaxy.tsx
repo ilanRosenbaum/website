@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { getFastMode } from "./FastModeToggle";
 import { imageCache } from "./ImageCache";
-import { HEX_SECTION_ORDER, HexagonConfig } from "./SierpinskiHexagon";
+import { getThumbPath, HEX_SECTION_ORDER, HexagonConfig } from "./SierpinskiHexagon";
 import { loadSierpinskiPageConfig } from "../utils/sierpinskiConfig";
 import "./HomeGalaxy.css";
 import { systemIds, type SystemId, type GalaxyLayout } from "../utils/galaxyPlaces";
@@ -11,16 +11,20 @@ import { missingHexes } from "../utils/sparseHexes";
 
 const hex = "M1 0 .5 .866H-.5L-1 0l.5-.866h1Z";
 
-function Cover({ path, brightness }: { path: string; brightness?: number }) {
+function Cover({ path, brightness, fallback }: { path: string; brightness?: number; fallback: string }) {
   const [url, setUrl] = useState("");
   useEffect(() => {
     let active = true;
-    imageCache.getImage(path).then(value => { if (active) setUrl(value); });
+    (async () => {
+      const value = await imageCache.getImage(getThumbPath(path)) || await imageCache.getImage(path);
+      if (active) setUrl(value);
+    })();
     return () => { active = false; };
   }, [path]);
-  return url ? <image href={url} x="-1" y="-.866" width="2" height="1.732"
+  if (!url) return <path d={hex} fill={fallback} />;
+  return <image href={url} x="-1" y="-.866" width="2" height="1.732"
     style={brightness === undefined ? undefined : { filter: `brightness(${brightness})` }}
-    preserveAspectRatio="xMidYMid slice" clipPath="url(#system-hex-clip)" /> : null;
+    preserveAspectRatio="xMidYMid slice" clipPath="url(#system-hex-clip)" />;
 }
 
 // Render the same six-way subdivisions and covers as the destination map, at unit radius.
@@ -36,8 +40,9 @@ function preview(config: HexagonConfig): React.ReactNode {
         config.sparseSection === section && depth === 2 && missingHexes[clusterIndex]?.has(j)
           ? null : <g key={key} transform={offset(j)}>{tiles(depth - 1, j)}</g>);
       return <g opacity={style.opacity}>
-        <path d={hex} fill={style.fill} />
-        {config.images[section] && <Cover path={config.images[section]} brightness={config.imageBrightness?.[section]} />}
+        {config.images[section]
+          ? <Cover path={config.images[section]} brightness={config.imageBrightness?.[section]} fallback={style.fill} />
+          : <path d={hex} />}
       </g>;
     }
     return <g key={section} transform={offset(i)}>
