@@ -630,7 +630,7 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig; skyView?: SkyView; ga
       <div key={location.pathname} data-hex-scene className="absolute inset-0">
       <GalaxySky view={skyView} places={places} />
       {galaxySystem ? <HomeGalaxy key={galaxySystem} activeSystem={galaxySystem} places={places}>{map}</HomeGalaxy> : (
-        <div className="items-center justify-center">
+        <div className="h-full w-full">
           {map}
         </div>
       )}

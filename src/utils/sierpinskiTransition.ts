@@ -23,10 +23,18 @@ export function animateHexZoom(hexagon: SVGPolygonElement | null, reverse: boole
   svg.dataset.navTransition = "running";
 
   const frame = scene.getBoundingClientRect();
-  // Use map coordinates rather than the transient hover-scaled bounding rect.
+  // The SVG viewBox uses innerHeight, while the scene can be 100vh tall.
+  // Project through the root SVG (not the hover-scaled tile group) to include
+  // mobile letterboxing and the system camera's position in screen pixels.
   const target = hexagon.getBBox();
-  const dx = frame.width / 2 - target.x - target.width / 2;
-  const dy = frame.height / 2 - target.y - target.height / 2;
+  const matrix = svg.getScreenCTM();
+  if (!matrix) {
+    delete svg.dataset.navTransition;
+    return null;
+  }
+  const center = new DOMPoint(target.x + target.width / 2, target.y + target.height / 2).matrixTransform(matrix);
+  const dx = frame.left + frame.width / 2 - center.x;
+  const dy = frame.top + frame.height / 2 - center.y;
   // One camera for the hexes and both star layers; controls stay outside it.
   const timing: KeyframeAnimationOptions = { duration: TRANSITION_DURATION_MS, easing: "ease-in-out",
     direction: reverse ? "reverse" : "normal", fill: reverse ? "backwards" : "forwards" };
