@@ -1,4 +1,5 @@
 import { parse } from "yaml";
+import { isSystem, type SystemId } from "./galaxyPlaces";
 import { HexagonConfig, HexSection, HEX_SECTION_ORDER, minConfig } from "../components/SierpinskiHexagon";
 import { getSierpinskiYamlSource } from "../config/sierpinski/registry.generated";
 import { performTransitionAndRedirect } from "./sierpinskiTransition";
@@ -455,7 +456,7 @@ export async function loadSierpinskiPageConfig(pageId: string, navigate: (url: s
   return await resolveConfig(root, pageId, "page", navigate);
 }
 
-export type SkyView = { system: "home" | "links"; x: number; y: number; zoom: number };
+export type SkyView = { system: SystemId; x: number; y: number; zoom: number };
 
 // Reconstruct the camera from the actual hex entrances, even for direct visits
 // or sections whose URL does not mirror their parent (e.g. Leaderboards).
@@ -464,7 +465,7 @@ export async function loadSkyView(pageId: string): Promise<SkyView> {
   const path: number[] = [];
   const seen = new Set<string>();
   let id = pageId;
-  while (id !== "home" && id !== "links" && !seen.has(id)) {
+  while (!isSystem(id) && !seen.has(id)) {
     seen.add(id);
     const page = buildViewInput(await loadPageEntry(root, id), "page");
     const parent = page.backButton?.to?.replace(/^\//, "") || "home";
@@ -474,7 +475,7 @@ export async function loadSkyView(pageId: string): Promise<SkyView> {
     path.unshift(slot);
     id = parent;
   }
-  const view: SkyView = { system: id === "links" ? "links" : "home", x: 0, y: 0, zoom: 1 };
+  const view: SkyView = { system: isSystem(id) ? id : "home", x: 0, y: 0, zoom: 1 };
   for (const slot of path) {
     const angle = slot * Math.PI / 3;
     view.x += 0.3 * Math.cos(angle) / view.zoom;

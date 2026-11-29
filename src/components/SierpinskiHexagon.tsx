@@ -20,6 +20,7 @@ import { COLORS, Footer } from "../Constants";
 import FastModeToggle from "./FastModeToggle";
 import HomeGalaxy from "./HomeGalaxy";
 import GalaxySky from "./GalaxySky";
+import { layoutGalaxy } from "../utils/galaxyPlaces";
 import { RouteOrigin } from "./RouteOrigin";
 import { animateHexZoom } from "../utils/sierpinskiTransition";
 import { missingHexes } from "../utils/sparseHexes";
@@ -196,7 +197,7 @@ async function addPatterns(defs: d3.Selection<SVGDefsElement, unknown, null, und
 }
 
 const defaultSky: SkyView = { system: "home", x: 0, y: 0, zoom: 1 };
-const SierpinskiHexagon: React.FC<{ config: HexagonConfig; skyView?: SkyView; galaxySystem?: "home" | "links" }> = ({ config, skyView = defaultSky, galaxySystem }) => {
+const SierpinskiHexagon: React.FC<{ config: HexagonConfig; skyView?: SkyView; galaxySystem?: SkyView["system"] }> = ({ config, skyView = defaultSky, galaxySystem }) => {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const isTransitioningRef = useRef(false);
   const navigate = useNavigate();
@@ -564,17 +565,18 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig; skyView?: SkyView; ga
     };
   }, [config, from]);
 
+  const places = useMemo(() => layoutGalaxy(dimensions.width, dimensions.height), [dimensions]);
   const map = <svg ref={svgRef} style={{ position: "relative", zIndex: 1 }} />;
 
   return (
-    <div className="h-screen w-screen bg-black/90 fixed overflow-hidden">
+    <div className="hex-viewport h-screen w-screen bg-black/90 fixed overflow-hidden">
       <FastModeToggle />
       <div className="absolute pt-8 pl-8 z-10 flex flex-col">
         {config.backButton.exists && (
           <BackButton textColor={config.textColor || COLORS.BACK_BUTTON_TEXT} color={config.styles.default.fill || COLORS.BACK_BUTTON_PURPLE} to={effectiveBackTo} />
         )}
         {config.confusedButton && (
-          <div className="relative" style={{ marginTop: "calc(max(8vw, 8vh) * -0.134)" }}>
+          <div className="map-help relative" style={{ marginTop: "calc(max(8vw, 8vh) * -0.134)" }}>
             {/* Black border hexagon behind, offset up slightly to create top-edge border */}
             <div
               className="absolute"
@@ -626,8 +628,8 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig; skyView?: SkyView; ga
         )}
       </div>
       <div key={location.pathname} data-hex-scene className="absolute inset-0">
-      <GalaxySky view={skyView} />
-      {galaxySystem ? <HomeGalaxy key={galaxySystem} activeSystem={galaxySystem}>{map}</HomeGalaxy> : (
+      <GalaxySky view={skyView} places={places} />
+      {galaxySystem ? <HomeGalaxy key={galaxySystem} activeSystem={galaxySystem} places={places}>{map}</HomeGalaxy> : (
         <div className="items-center justify-center">
           {map}
         </div>

@@ -1,13 +1,12 @@
 shared:
   targetLevels:
     right: 0
-    bottomRight: 3
+    bottomRight: 0
     bottomLeft: 3
     left: 3
     topLeft: 3
     topRight: 3
   images:
-    bottomRight: /Covers/RichAndFrankVertical.jpg
     topLeft: /Covers/woodVertical.jpeg
     left: /Covers/leatherVertical.jpg
     bottomLeft: /Covers/jewelryVertical.jpg
@@ -28,7 +27,6 @@ page:
   text:
     topLeft: Wood
     left: Leather
-    bottomRight: Rich & Frank
     bottomLeft: Jewelry
     topRight: Favorites
   backButton:
@@ -39,9 +37,6 @@ page:
     right:
       type: transition
       to: /trades/ceramics
-    bottomRight:
-      type: navigate
-      to: /trades/richAndFrank
     topLeft:
       type: navigate
       to: /trades/wood

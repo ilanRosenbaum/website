@@ -1,0 +1,19 @@
+page:
+  title: Rich & Frank
+  titleSize: max(1.8vw, 1.8vh)
+  targetLevels:
+    topLeft: 3
+    topRight: 3
+    left: 3
+  images:
+    topLeft: /Covers/RichAndFrankRamenVertical.jpg
+    topRight: /Covers/RichAndFrankVertical.jpg
+    left: /Covers/RichAndFrankGardenVertical.jpg
+  text:
+    topLeft: Cooking
+    topRight: Ceramics
+    left: Garden
+  actions:
+    topLeft: { type: navigate, to: /richAndFrank/cooking }
+    topRight: { type: navigate, to: /richAndFrank/ceramics }
+    left: { type: navigate, to: /richAndFrank/garden }

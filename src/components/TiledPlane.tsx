@@ -805,6 +805,7 @@ const TiledPlane: React.FC<TiledPlaneProps> = ({ photoPath, parentFolders, backT
             className="max-w-[90%] max-h-[70%] object-contain mb-4"
             onClick={(e) => e.stopPropagation()}
             onLoad={() => setIsLoading(false)}
+            onError={() => setIsLoading(false)}
           />
           <div className="text-[#ffebcd] font-mono text-xl mb-4">{selectedFolder.folderName}</div>
 

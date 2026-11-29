@@ -1,4 +1,5 @@
 import React from "react";
+import { isSystem } from "../utils/galaxyPlaces";
 import { useNavigate } from "react-router-dom";
 import SierpinskiHexagon, { HexagonConfig } from "./SierpinskiHexagon";
 import { loadSierpinskiPageConfig, loadSkyView, SkyView } from "../utils/sierpinskiConfig";
@@ -29,7 +30,7 @@ const SierpinskiPage: React.FC<{ pageId: string }> = ({ pageId }) => {
     return <div className="h-screen w-screen bg-black/90 fixed overflow-hidden" />;
   }
 
-  return <SierpinskiHexagon config={page.config} skyView={page.sky} galaxySystem={pageId === "home" || pageId === "links" ? pageId : undefined} />;
+  return <SierpinskiHexagon config={page.config} skyView={page.sky} galaxySystem={isSystem(pageId) ? pageId : undefined} />;
 };
 
 export default SierpinskiPage;

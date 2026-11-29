@@ -161,7 +161,13 @@ root.render(
         <Route path="/trades/ceramics/works" element={<TiledPlane parentFolders={"Ceramics"} backTo="/trades/ceramics" />} />
         <Route path="/trades/ceramics/glazes" element={<MarkdownPage source="/content/glazes/Spreadsheet.md" backTo="/trades/ceramics" />} />
         <Route path="/trades/ceramics/glazes/:glazeId" element={<GlazeRecipe />} />
-        <Route path="/trades/richAndFrank" element={<TiledPlane parentFolders={["RichAndFrank", "Wood/Kitchen Towel Roll"]} backTo="/trades" />} />
+        <Route path="/trades/richAndFrank" element={<Navigate to="/richAndFrank" replace />} />
+        <Route path="/richAndFrank" element={<SierpinskiPage pageId="richAndFrank" />} />
+        {["Cooking", "Ceramics", "Garden"].map(category => (
+          <Route key={category} path={`/richAndFrank/${category.toLowerCase()}`} element={
+            <TiledPlane parentFolders={`RichAndFrank/${category}`} backTo="/richAndFrank" />
+          } />
+        ))}
         <Route path="/trades/misc" element={<Navigate to="/trades" replace />} />
         {(["Wood", "Leather", "Jewelry"] as const).map(folder => {
           const path = `/trades/${folder.toLowerCase()}`;
@@ -175,7 +181,7 @@ root.render(
           element={
             <TiledPlane
               parentFolders={[
-                "RichAndFrank/The Coolest Planter Ever",
+                "RichAndFrank/Ceramics/The Coolest Planter Ever",
                 "Ceramics/Porcelain Mug?!",
                 "Favorites/Tree Vase",
                 "Favorites/Lydia's Mug",

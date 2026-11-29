@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useRef } from "react";
 import type { SkyView } from "../utils/sierpinskiConfig";
-import { places } from "../utils/galaxyPlaces";
+import type { GalaxyLayout } from "../utils/galaxyPlaces";
 import { HEX_ZOOM, type SkyFlight } from "../utils/sierpinskiTransition";
 
 const colors = ["#deddf2", "#c2dfe8", "#f2dabe"];
@@ -65,14 +65,15 @@ function starTile(band: number, near: boolean) {
   return tile;
 }
 
-export default function GalaxySky({ view }: { view: SkyView }) {
+export default function GalaxySky({ view, places }: { view: SkyView; places: GalaxyLayout }) {
   const ref = useRef<HTMLDivElement>(null);
   const place = places[view.system];
-  const other = places[view.system === "home" ? "links" : "home"];
-  // On a system hub, prepaint just enough extra sky for the entire crossing.
-  // Sliding this single surface moves every star without repainting per frame.
-  const dx = view.zoom === 1 ? other.x - place.x : 0;
-  const dy = view.zoom === 1 ? other.y - place.y : 0;
+  // Prepaint the union of all reachable hub viewports, then just slide it.
+  const hubs = view.zoom === 1 ? Object.values(places) : [place];
+  const dx = Math.min(...hubs.map(p => p.x)) - place.x;
+  const dy = Math.min(...hubs.map(p => p.y)) - place.y;
+  const spanX = Math.max(...hubs.map(p => p.x)) - place.x - dx;
+  const spanY = Math.max(...hubs.map(p => p.y)) - place.y - dy;
   useLayoutEffect(() => {
     const sky = ref.current!;
     const scene = sky.parentElement!;
@@ -154,9 +155,9 @@ export default function GalaxySky({ view }: { view: SkyView }) {
     resize.observe(sky);
     paint();
     return () => { resize.disconnect(); scene.removeEventListener("sky-flight", fade); sky.replaceChildren(); };
-  }, [view, dx, dy, place]);
+  }, [view, dx, dy, place, spanX, spanY]);
   return <div ref={ref} className="galaxy-sky" aria-hidden="true" style={{
     left: `${100 * Math.min(0, dx)}%`, top: `${100 * Math.min(0, dy)}%`,
-    width: `${100 * (1 + Math.abs(dx))}%`, height: `${100 * (1 + Math.abs(dy))}%`
+    width: `${100 * (1 + spanX)}%`, height: `${100 * (1 + spanY)}%`
   }} />;
 }

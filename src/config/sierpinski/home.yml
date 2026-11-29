@@ -2,6 +2,8 @@ presetsFile: presets.yml
 pages:
   home:
     file: pages/home.yml
+  richAndFrank:
+    file: pages/richAndFrank.yml
   writing:
     file: pages/writing.yml
     about:
