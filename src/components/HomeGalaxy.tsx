@@ -57,7 +57,6 @@ export default function HomeGalaxy({ activeSystem, places, children }: { activeS
   const world = useRef<HTMLDivElement>(null);
   const flight = useRef<Animation[]>([]);
   const navigate = useNavigate();
-  const [returningHome, setReturningHome] = useState(false);
   const [systems, setSystems] = useState<Partial<Record<SystemId, HexagonConfig>>>({});
   useEffect(() => {
     let active = true;
@@ -88,12 +87,23 @@ export default function HomeGalaxy({ activeSystem, places, children }: { activeS
     const zoom = Math.min(bounds.width, bounds.height) * 0.9 / core.width;
     event.currentTarget.classList.add("flight-target");
     sky.classList.add("in-flight");
-    if (id === "home") setReturningHome(true);
     function move(element: Element, transforms: string[]) {
       const animation = element.animate(transforms.map(transform => ({ transform })),
         { duration: 1650, easing: "cubic-bezier(.4,.02,.22,1)", fill: "forwards" });
       flight.current.push(animation);
       return animation;
+    }
+    if (id === "home" && activeSystem === "richAndFrank") {
+      const neighbor = sky.querySelector<HTMLElement>(".returning-scenery");
+      if (neighbor) {
+        // On narrow screens the world-space starting position is beyond the
+        // right edge. Bring the preview inside for the fade, then let that
+        // offset reach zero with the camera so the home handoff stays exact.
+        const right = Math.max(...[neighbor, ...Array.from(neighbor.querySelectorAll(".system-arrow, .system-label"))]
+          .map(element => element.getBoundingClientRect().right));
+        const shift = Math.min(0, bounds.right - 8 - right);
+        if (shift) move(neighbor, [`translate(-50%, -50%) translateX(${shift}px)`, "translate(-50%, -50%)"]);
+      }
     }
     const crossing = move(world.current, [camera(here.x, here.y), camera(there.x, there.y)]);
     const backdrop = sky.closest("[data-hex-scene]")?.parentElement?.querySelector(".galaxy-sky");
@@ -113,7 +123,6 @@ export default function HomeGalaxy({ activeSystem, places, children }: { activeS
       <div className="galaxy-map" style={{ left: `${here.x * 100}%`, top: `${here.y * 100}%` }}>{children}</div>
       {systemIds.filter(id => id !== activeSystem).map(id => {
         const scenery = activeSystem !== "home" && id !== "home";
-        if (scenery && !returningHome) return null;
         const there = places[id], away = id === "home", system = systems[id];
         const className = `galaxy-system ${there.marker}`;
         const cameraX = scenery ? places.home.x : here.x;

@@ -59,13 +59,9 @@
 .hex-viewport:has(.home-galaxy.in-flight, [data-nav-transition="running"]) .map-help { visibility: hidden; }
 .in-flight .system-callout { opacity: 0; }
 .in-flight .galaxy-system:not(.flight-target, .returning-scenery) { opacity: 0; transition: opacity .2s ease-out; }
-.returning-scenery { pointer-events: none; animation: reveal-neighbor 1.2s ease-in-out both; }
-/* Otherworldia enters from the right. Save the fade for the visible part
-   of its approach and reach full opacity at the 1.65s home handoff. */
-.returning-scenery.otherworldia-marker {
-  animation-delay: .4s;
-  animation-duration: 1.25s;
-}
+.returning-scenery { pointer-events: none; visibility: hidden; opacity: 0; }
+.in-flight .returning-scenery { visibility: visible; animation: reveal-neighbor 1.2s ease-in-out both; }
+.in-flight .returning-scenery.otherworldia-marker { animation: reveal-neighbor 1.65s linear both; }
 .in-flight .returning-scenery .system-callout { opacity: 1; }
 @keyframes reveal-neighbor { from { opacity: 0; } to { opacity: 1; } }
 
