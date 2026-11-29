@@ -128,6 +128,13 @@ export default function HomeGalaxy({ activeSystem, places, children }: { activeS
           <span className="system-label" style={{ color: COLORS.MARKDOWN_TEXT }}>{there.title}</span>
         </span>
         </>;
+        // Fade a viewport-sized layer, not just an offscreen SVG. The layer
+        // stays in the camera world, so the marker never slides relative to stars.
+        if (scenery && id === "links") {
+          return <div key={id} className="otherworldia-reveal" aria-hidden="true">
+            <div className={className} style={style}>{contents}</div>
+          </div>;
+        }
         return scenery
           ? <div key={id} className={`${className} returning-scenery`} style={style} aria-hidden="true">{contents}</div>
           : <Link key={id} to={there.route} className={className} style={style} onClick={event => visit(event, id)}>{contents}</Link>;

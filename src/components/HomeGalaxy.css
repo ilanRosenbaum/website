@@ -58,11 +58,17 @@
 .home-galaxy.in-flight { pointer-events: none; }
 .hex-viewport:has(.home-galaxy.in-flight, [data-nav-transition="running"]) .map-help { visibility: hidden; }
 .in-flight .system-callout { opacity: 0; }
-.in-flight .galaxy-system:not(.flight-target, .returning-scenery) { opacity: 0; transition: opacity .2s ease-out; }
+.in-flight .galaxy-world > .galaxy-system:not(.flight-target, .returning-scenery) { opacity: 0; transition: opacity .2s ease-out; }
 .returning-scenery { pointer-events: none; visibility: hidden; opacity: 0; }
 .in-flight .returning-scenery { visibility: visible; animation: reveal-neighbor 1.2s ease-in-out both; }
-.in-flight .returning-scenery.otherworldia-marker { animation: reveal-neighbor 1.65s linear both; }
-.in-flight .returning-scenery .system-callout { opacity: 1; }
+.otherworldia-reveal { position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; will-change: opacity; }
+.in-flight .otherworldia-reveal { animation: reveal-neighbor 1.65s linear both; }
+/* Start immediately, but save most of the contrast change for the part of
+   the pan when the constellation has entered a phone's viewport. */
+@media (pointer: coarse) {
+  .in-flight .otherworldia-reveal { animation-timing-function: ease-in; }
+}
+.in-flight :is(.returning-scenery, .otherworldia-reveal) .system-callout { opacity: 1; }
 @keyframes reveal-neighbor { from { opacity: 0; } to { opacity: 1; } }
 
 /* From Rich & Frank, home is near the lower-right corner. Put its callout
