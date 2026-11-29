@@ -470,7 +470,8 @@ export async function loadSkyView(pageId: string): Promise<SkyView> {
     const page = buildViewInput(await loadPageEntry(root, id), "page");
     const parent = page.backButton?.to?.replace(/^\//, "") || "home";
     const menu = buildViewInput(await loadPageEntry(root, parent), "page");
-    const slot = HEX_SECTION_ORDER.findIndex(section => menu.actions?.[section]?.to === `/${id}`);
+    const childRoute = `/${id}`;
+    const slot = HEX_SECTION_ORDER.findIndex(section => menu.actions?.[section]?.to === childRoute);
     if (slot < 0) break;
     path.unshift(slot);
     id = parent;
