@@ -32,8 +32,6 @@ pages:
     file: pages/trades.yml
     ceramics:
       file: pages/trades/ceramics.yml
-    misc:
-      file: pages/trades/misc.yml
   photography:
     file: pages/photography.yml
     africa:

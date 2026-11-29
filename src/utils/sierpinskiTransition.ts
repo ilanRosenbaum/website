@@ -1,64 +1,43 @@
 import { getFastMode } from "../components/FastModeToggle";
 
-const ZOOM_SCALE = 3;
+export const HEX_ZOOM = 3;
+export type SkyFlight = { animation: Animation; timing: KeyframeAnimationOptions };
 const TRANSITION_DURATION_MS = 2200;
 
 export const performTransitionAndRedirect = (hexagonId: number, url: string, navigate?: (url: string) => void) => {
-  if (navigate && getFastMode()) {
-    navigate(url);
-    return;
-  }
+  const arrive = () => navigate ? navigate(url) : window.location.assign(url);
 
   const hexagon = document.querySelector<SVGPolygonElement>(`#hexagon-${hexagonId}`);
+  if (hexagon?.ownerSVGElement?.dataset.navTransition === "running") return;
+  if (!animateHexZoom(hexagon, false, arrive)) arrive();
+};
+
+// Play exactly the same camera and star-band keyframes in either direction.
+export function animateHexZoom(hexagon: SVGPolygonElement | null, reverse: boolean, onFinish?: () => void) {
   const svg = hexagon?.ownerSVGElement;
 
-  if (svg && hexagon) {
-    if (svg.getAttribute("data-nav-transition") === "running") {
-      return;
-    }
-
-    svg.setAttribute("data-nav-transition", "running");
-    svg.classList.add("transitioning");
-
-    const svgRect = svg.getBoundingClientRect();
-    const hexRect = hexagon.getBoundingClientRect();
-
-    const centerX = svgRect.width / 2;
-    const centerY = svgRect.height / 2;
-
-    const hexCenterX = hexRect.left + hexRect.width / 2 - svgRect.left;
-    const hexCenterY = hexRect.top + hexRect.height / 2 - svgRect.top;
-
-    const translateX = centerX - hexCenterX;
-    const translateY = centerY - hexCenterY;
-
-    const currentTransform = window.getComputedStyle(svg).transform;
-    const matrix = new DOMMatrix(currentTransform);
-    const currentScale = matrix.a;
-
-    svg.style.transition = `transform ${TRANSITION_DURATION_MS}ms ease-in-out`;
-    svg.style.transformOrigin = "center center";
-
-    const adjustedTranslateX = translateX * ZOOM_SCALE;
-    const adjustedTranslateY = translateY * ZOOM_SCALE;
-
-    requestAnimationFrame(() => {
-      svg.style.transform = `translate(${adjustedTranslateX}px, ${adjustedTranslateY}px) scale(${currentScale * ZOOM_SCALE})`;
-    });
-
-    window.setTimeout(() => {
-      svg.setAttribute("data-nav-transition", "idle");
-      if (navigate) {
-        navigate(url);
-      } else {
-        window.location.href = url;
-      }
-    }, TRANSITION_DURATION_MS + 100);
-  } else {
-    if (navigate) {
-      navigate(url);
-    } else {
-      window.location.href = url;
-    }
+  const scene = svg?.closest<HTMLElement>("[data-hex-scene]");
+  if (!scene || !svg || !hexagon || !scene.animate || getFastMode() || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    return null;
   }
-};
+  svg.dataset.navTransition = "running";
+
+  const frame = scene.getBoundingClientRect();
+  // Use map coordinates rather than the transient hover-scaled bounding rect.
+  const target = hexagon.getBBox();
+  const dx = frame.width / 2 - target.x - target.width / 2;
+  const dy = frame.height / 2 - target.y - target.height / 2;
+  // One camera for the hexes and both star layers; controls stay outside it.
+  const timing: KeyframeAnimationOptions = { duration: TRANSITION_DURATION_MS, easing: "ease-in-out",
+    direction: reverse ? "reverse" : "normal", fill: reverse ? "backwards" : "forwards" };
+  const flight = scene.animate([
+    { transform: "translate(0, 0) scale(1)" },
+    { transform: `translate(${dx * HEX_ZOOM}px, ${dy * HEX_ZOOM}px) scale(${HEX_ZOOM})` }
+  ], timing);
+  scene.dispatchEvent(new CustomEvent<SkyFlight>("sky-flight", { detail: { animation: flight, timing } }));
+  flight.onfinish = () => {
+    delete svg.dataset.navTransition;
+    if (scene.isConnected) onFinish?.();
+  };
+  return flight;
+}

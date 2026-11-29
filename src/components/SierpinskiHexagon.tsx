@@ -18,7 +18,12 @@ import BackButton from "./BackButton";
 import { imageCache } from "./ImageCache";
 import { COLORS, Footer } from "../Constants";
 import FastModeToggle from "./FastModeToggle";
-import HomeGalaxy, { GalaxySky } from "./HomeGalaxy";
+import HomeGalaxy from "./HomeGalaxy";
+import GalaxySky from "./GalaxySky";
+import { RouteOrigin } from "./RouteOrigin";
+import { animateHexZoom } from "../utils/sierpinskiTransition";
+import { missingHexes } from "../utils/sparseHexes";
+import type { SkyView } from "../utils/sierpinskiConfig";
 
 export type HexSection = "right" | "bottomRight" | "bottomLeft" | "left" | "topLeft" | "topRight";
 
@@ -27,10 +32,13 @@ export const HEX_SECTION_ORDER: HexSection[] = ["right", "bottomRight", "bottomL
 type HexTextMap = Partial<Record<HexSection, string>> & Partial<Record<number, string>> & Record<string, string>;
 
 export interface HexagonConfig {
+  zoomDestinations?: Partial<Record<HexSection, string>>;
+  sparseSection?: HexSection;
   targetLevels: Record<HexSection, number>;
   styles: Record<string, { fill: string; opacity: number }>;
   actions: Record<string, (hexagonId: number) => void>;
   images: Record<string, string>;
+  imageBrightness?: Record<string, number>;
   text: HexTextMap;
   textSize?: string;
   title?: string;
@@ -152,7 +160,7 @@ function getThumbPath(originalPath: string): string {
 
 async function addPatterns(defs: d3.Selection<SVGDefsElement, unknown, null, undefined>, config: HexagonConfig) {
   // Helper function to create a pattern
-  const createPattern = (uniqueId: string, imageUrl: string) => {
+  const createPattern = (uniqueId: string, imageUrl: string, brightness?: number) => {
     const pattern = defs
       .append("pattern")
       .attr("id", uniqueId)
@@ -161,7 +169,8 @@ async function addPatterns(defs: d3.Selection<SVGDefsElement, unknown, null, und
       .attr("width", 1)
       .attr("height", 1);
 
-    pattern.append("image").attr("xlink:href", imageUrl).attr("width", 1).attr("height", 1).attr("preserveAspectRatio", "xMidYMid slice");
+    const image = pattern.append("image").attr("xlink:href", imageUrl).attr("width", 1).attr("height", 1).attr("preserveAspectRatio", "xMidYMid slice");
+    if (brightness !== undefined) image.style("filter", `brightness(${brightness})`);
   };
 
   // Collect all configs including nested ones with their section paths
@@ -181,16 +190,18 @@ async function addPatterns(defs: d3.Selection<SVGDefsElement, unknown, null, und
     Object.entries(cfg.images).map(async ([key, imagePath]) => {
       const uniqueId = generateUniqueId(cfg, key, path);
       const url = await imageCache.getImage(getThumbPath(imagePath)) || await imageCache.getImage(imagePath);
-      if (url) createPattern(uniqueId, url);
+      if (url) createPattern(uniqueId, url, cfg.imageBrightness?.[key]);
     })
   ));
 }
 
-const SierpinskiHexagon: React.FC<{ config: HexagonConfig; galaxySystem?: "home" | "links" }> = ({ config, galaxySystem }) => {
+const defaultSky: SkyView = { system: "home", x: 0, y: 0, zoom: 1 };
+const SierpinskiHexagon: React.FC<{ config: HexagonConfig; skyView?: SkyView; galaxySystem?: "home" | "links" }> = ({ config, skyView = defaultSky, galaxySystem }) => {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const isTransitioningRef = useRef(false);
   const navigate = useNavigate();
   const location = useLocation();
+  const from = React.useContext(RouteOrigin);
   const effectiveBackTo = (location.state as any)?.backTo || config.backButton.to || "/";
   const [dimensions, setDimensions] = useState({
     width: window.innerWidth,
@@ -269,7 +280,7 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig; galaxySystem?: "home"
     preloadImages(config);
   }, [config]);
 
-  useEffect(() => {
+  React.useLayoutEffect(() => {
     if (!svgRef.current) return;
 
     isTransitioningRef.current = false;
@@ -278,7 +289,6 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig; galaxySystem?: "home"
     svg.interrupt();
     svg.classed("transitioning", false);
     svg.style("transition", null).style("transform", null).style("transform-origin", null);
-    svgRef.current.removeAttribute("data-nav-transition");
 
     const width = window.innerWidth;
     const height = window.innerHeight;
@@ -297,7 +307,8 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig; galaxySystem?: "home"
       isMainHexagon: boolean,
       parentConfig?: HexagonConfig,
       sectionPath: string = "",
-      hexIdOverride?: number
+      hexIdOverride?: number,
+      clusterIndex = -1
     ) {
       if (level <= 0) return;
 
@@ -320,9 +331,10 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig; galaxySystem?: "home"
           const newSection = getSectionByIndex(index);
           drawHexagon(x + dx, y + dy, size / 3, level - 1, newSection, currentConfig, isMainHexagon, currentConfig, sectionPath);
         });
-      } else if (level > targetLevel) {
-        offsets.forEach(([dx, dy]) => {
-          drawHexagon(x + dx, y + dy, size / 3, level - 1, section, currentConfig, isMainHexagon, currentConfig, sectionPath);
+      } else if (targetLevel > 0 && level > targetLevel) {
+        offsets.forEach(([dx, dy], index) => {
+          if (currentConfig.sparseSection === section && level === 2 && missingHexes[clusterIndex]?.has(index)) return;
+          drawHexagon(x + dx, y + dy, size / 3, level - 1, section, currentConfig, isMainHexagon, currentConfig, sectionPath, undefined, index);
         });
       }
 
@@ -393,7 +405,7 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig; galaxySystem?: "home"
           .style("font-size", config.textSize || "1.5vw")
           .style("font-family", "Courier new, monospace")
           .style("font-weight", "500")
-          .style("text-shadow", "0em 0em 0.1em rgba(0, 0, 0, 1)")
+          .style("text-shadow", "0 0 0.1em black, 0 0 0.2em rgba(143, 107, 143, .6)")
           .text(getTextForSection(currentConfig.text, section))
           .style("opacity", 0)
           .transition()
@@ -454,8 +466,11 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig; galaxySystem?: "home"
           .style("pointer-events", "none")
           .style("font-size", currentConfig.titleSize || config.titleSize || "max(1.8vw, 1.8vh)")
           .style("font-family", "Courier New, monospace")
-          .style("text-shadow", "0em 0em 0.2em rgba(143, 107, 143, 1)")
+          .attr("class", isMainHexagon ? "map-title map-title-primary" : "map-title")
           .text(currentConfig.title || "");
+
+        // Child tiles are SVG siblings drawn later; keep the galaxy title and its halo above them.
+        if (isMainHexagon && galaxySystem) group.raise();
 
         if (currentConfig.title !== config.title) {
           group.style("opacity", 0).transition("fade").duration(500).ease(d3.easeCubicInOut).style("opacity", 1);
@@ -476,7 +491,7 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig; galaxySystem?: "home"
 
     const handleMouseMove = throttle((event: MouseEvent) => {
       const svgElement = svgRef.current;
-      if (!svgElement) return;
+      if (!svgElement || svgElement.dataset.navTransition === "running") return;
 
       const svgRect = svgElement.getBoundingClientRect();
       const mouseX = event.clientX - svgRect.left;
@@ -514,30 +529,40 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig; galaxySystem?: "home"
 
         const currentScale = d3.select(respectTo).attr("data-scale");
         if (currentScale !== targetScale.toString()) {
-          hexagonGroup.each(function () {
-            const element = this as SVGGElement;
-            d3.select(element)
-              .transition()
-              .duration(200)
-              .ease(d3.easeCubicInOut)
-              .attr("transform", function () {
-                const bbox = respectTo.getBoundingClientRect();
-                const xMid = bbox.x + bbox.width / 2;
-                const yMid = bbox.y + bbox.height / 2;
-                return `translate(${xMid}, ${yMid}) scale(${targetScale}) translate(${-xMid}, ${-yMid})`;
-              });
-          });
+          hexagonGroup.transition("hover").duration(200).ease(d3.easeCubicInOut)
+            .attr("transform", `translate(${cX}, ${cY}) scale(${targetScale}) translate(${-cX}, ${-cY})`);
           d3.select(respectTo).attr("data-scale", targetScale);
         }
       }
     }, 200);
 
+    // Capture before the tile's D3 click handler measures or starts a flight.
+    // Interrupt even scheduled hover tweens: clearing the attribute alone lets
+    // the next animation frame put the shrink transform right back.
+    const resetHover = () => {
+      svg.selectAll("g").interrupt("hover").attr("transform", null);
+      svg.selectAll("polygon[id^='hexagon-']").attr("data-scale", "1");
+    };
+    const scene = svg.node()?.closest("[data-hex-scene]");
+    scene?.addEventListener("click", resetHover, true);
     window.addEventListener("mousemove", handleMouseMove);
 
     return () => {
+      scene?.removeEventListener("click", resetHover, true);
       window.removeEventListener("mousemove", handleMouseMove);
     };
-  }, [config, geometry, dimensions]);
+  }, [config, geometry, dimensions, galaxySystem]);
+
+  React.useLayoutEffect(() => {
+    const slot = HEX_SECTION_ORDER.findIndex(section => config.zoomDestinations?.[section] === from);
+    const svg = svgRef.current;
+    if (!svg || slot < 0) return;
+    const flight = animateHexZoom(svg.querySelector(`#hexagon-${slot + 1}`), true);
+    return () => {
+      flight?.cancel();
+      delete svg.dataset.navTransition;
+    };
+  }, [config, from]);
 
   const map = <svg ref={svgRef} style={{ position: "relative", zIndex: 1 }} />;
 
@@ -600,12 +625,14 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig; galaxySystem?: "home"
           </div>
         )}
       </div>
+      <div key={location.pathname} data-hex-scene className="absolute inset-0">
+      <GalaxySky view={skyView} />
       {galaxySystem ? <HomeGalaxy key={galaxySystem} activeSystem={galaxySystem}>{map}</HomeGalaxy> : (
         <div className="items-center justify-center">
-          <GalaxySky system={location.pathname.startsWith("/links/") ? "links" : "home"} />
           {map}
         </div>
       )}
+      </div>
       <div className="absolute bottom-0 left-0 right-0">
         <Footer />
       </div>

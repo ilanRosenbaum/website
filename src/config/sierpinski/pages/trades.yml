@@ -2,13 +2,15 @@ shared:
   targetLevels:
     right: 0
     bottomRight: 3
-    bottomLeft: 0
+    bottomLeft: 3
     left: 3
-    topLeft: 0
+    topLeft: 3
     topRight: 3
   images:
     bottomRight: /Covers/RichAndFrankVertical.jpg
-    left: /Covers/chickenPastaVertical.jpg
+    topLeft: /Covers/woodVertical.jpeg
+    left: /Covers/leatherVertical.jpg
+    bottomLeft: /Covers/jewelryVertical.jpg
     topRight: /Covers/mugVertical.jpg
 app:
   title: Trades
@@ -18,18 +20,16 @@ app:
       type: reload
       to: /trades
   configRefs:
-    bottomLeft:
-      pageId: trades/misc
-      view: app
     right:
       pageId: trades/ceramics
       view: app
 page:
   title: Trades
   text:
-    left: Cooking
+    topLeft: Wood
+    left: Leather
     bottomRight: Rich & Frank
-    bottomLeft: Misc
+    bottomLeft: Jewelry
     topRight: Favorites
   backButton:
     exists: true
@@ -42,19 +42,19 @@ page:
     bottomRight:
       type: navigate
       to: /trades/richAndFrank
+    topLeft:
+      type: navigate
+      to: /trades/wood
     left:
       type: navigate
-      to: /trades/cooking
+      to: /trades/leather
     bottomLeft:
-      type: transition
-      to: /trades/misc
+      type: navigate
+      to: /trades/jewelry
     topRight:
       type: navigate
       to: /trades/favorites
   configRefs:
-    bottomLeft:
-      pageId: trades/misc
-      view: app
     right:
       pageId: trades/ceramics
       view: app

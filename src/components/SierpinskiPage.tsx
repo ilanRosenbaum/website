@@ -1,19 +1,19 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import SierpinskiHexagon, { HexagonConfig } from "./SierpinskiHexagon";
-import { loadSierpinskiPageConfig } from "../utils/sierpinskiConfig";
+import { loadSierpinskiPageConfig, loadSkyView, SkyView } from "../utils/sierpinskiConfig";
 
 const SierpinskiPage: React.FC<{ pageId: string }> = ({ pageId }) => {
   const navigate = useNavigate();
-  const [config, setConfig] = React.useState<HexagonConfig | null>(null);
+  const [page, setPage] = React.useState<{ config: HexagonConfig; sky: SkyView; id: string } | null>(null);
 
   React.useEffect(() => {
     let canceled = false;
 
-    loadSierpinskiPageConfig(pageId, navigate)
-      .then((loadedConfig) => {
+    Promise.all([loadSierpinskiPageConfig(pageId, navigate), loadSkyView(pageId)])
+      .then(([config, sky]) => {
         if (!canceled) {
-          setConfig(loadedConfig);
+          setPage({ config, sky, id: pageId });
         }
       })
       .catch((error) => {
@@ -25,11 +25,11 @@ const SierpinskiPage: React.FC<{ pageId: string }> = ({ pageId }) => {
     };
   }, [pageId, navigate]);
 
-  if (!config) {
+  if (!page || page.id !== pageId) {
     return <div className="h-screen w-screen bg-black/90 fixed overflow-hidden" />;
   }
 
-  return <SierpinskiHexagon config={config} galaxySystem={pageId === "home" || pageId === "links" ? pageId : undefined} />;
+  return <SierpinskiHexagon config={page.config} skyView={page.sky} galaxySystem={pageId === "home" || pageId === "links" ? pageId : undefined} />;
 };
 
 export default SierpinskiPage;

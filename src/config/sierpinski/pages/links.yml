@@ -30,8 +30,8 @@ app:
       overrides:
         title: ''
 page:
-  title: Links
-  titleSize: max(3vw, 3vh)
+  title: Otherworldia
+  titleSize: max(1.8vw, 1.8vh)
   backButton:
     exists: false
   confusedButton:

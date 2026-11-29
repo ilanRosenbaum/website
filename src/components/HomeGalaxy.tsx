@@ -5,10 +5,13 @@ import { imageCache } from "./ImageCache";
 import { HEX_SECTION_ORDER, HexagonConfig } from "./SierpinskiHexagon";
 import { loadSierpinskiPageConfig } from "../utils/sierpinskiConfig";
 import "./HomeGalaxy.css";
+import { places } from "../utils/galaxyPlaces";
+import { COLORS } from "../Constants";
+import { missingHexes } from "../utils/sparseHexes";
 
 const hex = "M1 0 .5 .866H-.5L-1 0l.5-.866h1Z";
 
-function Cover({ path }: { path: string }) {
+function Cover({ path, brightness }: { path: string; brightness?: number }) {
   const [url, setUrl] = useState("");
   useEffect(() => {
     let active = true;
@@ -16,6 +19,7 @@ function Cover({ path }: { path: string }) {
     return () => { active = false; };
   }, [path]);
   return url ? <image href={url} x="-1" y="-.866" width="2" height="1.732"
+    style={brightness === undefined ? undefined : { filter: `brightness(${brightness})` }}
     preserveAspectRatio="xMidYMid slice" clipPath="url(#system-hex-clip)" /> : null;
 }
 
@@ -27,11 +31,13 @@ function preview(config: HexagonConfig): React.ReactNode {
     if (!level && !nested) return null;
     const offset = (index: number) => `rotate(${index * 60}) translate(.666667 0) rotate(${-index * 60}) scale(.333333)`;
     const style = config.styles[section] || config.styles.default;
-    function tiles(depth: number): React.ReactNode {
-      if (depth > level) return HEX_SECTION_ORDER.map((key, j) => <g key={key} transform={offset(j)}>{tiles(depth - 1)}</g>);
+    function tiles(depth: number, clusterIndex = -1): React.ReactNode {
+      if (depth > level) return HEX_SECTION_ORDER.map((key, j) =>
+        config.sparseSection === section && depth === 2 && missingHexes[clusterIndex]?.has(j)
+          ? null : <g key={key} transform={offset(j)}>{tiles(depth - 1, j)}</g>);
       return <g opacity={style.opacity}>
         <path d={hex} fill={style.fill} />
-        {config.images[section] && <Cover path={config.images[section]} />}
+        {config.images[section] && <Cover path={config.images[section]} brightness={config.imageBrightness?.[section]} />}
       </g>;
     }
     return <g key={section} transform={offset(i)}>
@@ -40,34 +46,11 @@ function preview(config: HexagonConfig): React.ReactNode {
   });
 }
 
-// A repeatable sky: the stars stay in place when returning from another system.
-function makeStars() {
-  let seed = 173;
-  const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
-  return Array.from({ length: 420 }, (_, i) => {
-    const size = 4 + random() ** 2 * 4;
-    return <use key={i} href="#sky-star" x={`${random() * 100}%`} y={`${random() * 100}%`}
-      width={size} height={size} opacity={0.22 + random() * 0.6}
-      style={{ filter: `drop-shadow(0 0 ${size * 0.16}px rgba(176, 150, 210, .55))` }}
-      fill={["#deddf2", "#c2dfe8", "#f2dabe"][i % 3]} />;
-  });
-}
-const stars = makeStars();
-
 // Positions in viewport-sized world units. Only the camera changes position.
-const places = { home: { x: 0, y: 0 }, links: { x: 0.31, y: -0.31 } };
-function camera(x: number, y: number, depth = 1) {
-  return `translate(${-100 * x * depth}vw, ${-100 * y * depth}vh)`;
+function camera(x: number, y: number) {
+  return `translate(${-100 * x}vw, ${-100 * y}vh)`;
 }
 
-export function GalaxySky({ system }: { system: keyof typeof places }) {
-  const { x, y } = places[system];
-  return <>{[0.25, 0.7].map((depth, i) => <svg key={depth} data-depth={depth} className="galaxy-sky" aria-hidden="true"
-    style={{ transform: camera(x, y, depth) }}>
-    {!i && <defs><symbol id="sky-star" viewBox="-1 -1 2 2"><path d={hex} /></symbol></defs>}
-    {stars.filter((_, n) => n % 3 === 0 ? i === 1 : i === 0)}
-  </svg>)}</>;
-}
 
 
 export default function HomeGalaxy({ activeSystem, children }: { activeSystem: "home" | "links"; children: React.ReactNode }) {
@@ -75,6 +58,7 @@ export default function HomeGalaxy({ activeSystem, children }: { activeSystem: "
   const destination = away ? "/" : "/links";
   const here = places[activeSystem];
   const there = places[away ? "home" : "links"];
+  const markerLeft = 50 + there.x * 100;
   const scene = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
   const flight = useRef<Animation[]>([]);
@@ -97,7 +81,8 @@ export default function HomeGalaxy({ activeSystem, children }: { activeSystem: "
       return;
     }
 
-    const core = event.currentTarget.querySelector("svg")!.getBoundingClientRect();
+    const marker = event.currentTarget.querySelector<SVGSVGElement>(".system-core")!;
+    const core = marker.getBoundingClientRect();
     const bounds = sky.getBoundingClientRect();
     const zoom = Math.min(bounds.width, bounds.height) * 0.9 / core.width;
     sky.classList.add("in-flight");
@@ -107,28 +92,30 @@ export default function HomeGalaxy({ activeSystem, children }: { activeSystem: "
       flight.current.push(animation);
       return animation;
     }
-    function pan(layer: Element, depth: number) {
-      return move(layer, [camera(here.x, here.y, depth), camera(there.x, there.y, depth)]);
-    }
-    const crossing = pan(world.current, 1);
-    sky.querySelectorAll<SVGSVGElement>("[data-depth]").forEach(layer => pan(layer, Number(layer.dataset.depth)));
+    const crossing = move(world.current, [camera(here.x, here.y), camera(there.x, there.y)]);
+    const backdrop = sky.closest("[data-hex-scene]")?.parentElement?.querySelector(".galaxy-sky");
+    if (backdrop) move(backdrop, [camera(0, 0), camera(there.x - here.x, there.y - here.y)]);
     // Both systems stay anchored while their apparent sizes change with distance.
     move(sky.querySelector(".galaxy-map")!, ["scale(1)", `scale(${1 / zoom})`]);
-    move(event.currentTarget.querySelector("svg")!, ["scale(1)", `scale(${zoom})`]);
+    move(marker, ["scale(1)", `scale(${zoom})`]);
     crossing.onfinish = () => navigate(to);
   }
 
   return (
     <div className="home-galaxy" ref={scene}>
-      <GalaxySky system={activeSystem} />
       <div className="galaxy-world" ref={world} style={{ transform: camera(here.x, here.y) }}>
       <div className="galaxy-map" style={{ left: `${here.x * 100}%`, top: `${here.y * 100}%` }}>{children}</div>
-      <Link to={destination} className="galaxy-system" style={{ left: `${50 + there.x * 100}%`, top: `${50 + there.y * 100}%` }} onClick={event => visit(event, destination)}>
-        <svg viewBox="-1 -1 2 2" aria-hidden="true">
+      <Link to={destination} className={`galaxy-system ${away ? "home-marker" : "otherworldia-marker"}`} style={{ left: `${markerLeft}%`, top: `${50 + there.y * 100}%`, color: COLORS.BACK_BUTTON_PURPLE, "--marker-right-space": `${50 - (there.x - here.x) * 100}vw` } as React.CSSProperties} onClick={event => visit(event, destination)}>
+        <svg className="system-core" viewBox="-1 -1 2 2" aria-hidden="true">
           <defs><clipPath id="system-hex-clip"><path d={hex} /></clipPath></defs>
           {system && preview(system)}
         </svg>
-        <span className="system-label">{away ? "Ilan Rosenbaum" : "Otherworldia"}</span>
+        <span className="system-callout">
+          <svg className="system-arrow" viewBox={away ? "0 0 70 28" : "0 0 48 28"} aria-hidden="true">
+            <path d={`M${away ? 68 : 46} 7H33.5L2 25m5-8-5 8 9-.5`} fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+          <span className="system-label" style={{ color: COLORS.MARKDOWN_TEXT }}>{away ? "Ilan Rosenbaum" : "Otherworldia"}</span>
+        </span>
       </Link>
       </div>
     </div>

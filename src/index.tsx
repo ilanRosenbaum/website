@@ -18,6 +18,7 @@ import App from "./App";
 import { BrowserRouter as Router, Route, Routes, Navigate } from "react-router-dom";
 import MarkdownPage from "./components/Markdown";
 import SierpinskiPage from "./components/SierpinskiPage";
+import { RouteOriginProvider } from "./components/RouteOrigin";
 import { COLORS } from "./Constants";
 
 import Books from "./pages/leaderboards/Books";
@@ -36,8 +37,14 @@ const root = ReactDOM.createRoot(document.getElementById("root") as HTMLElement)
 root.render(
   <React.StrictMode>
     <Router>
-      <Routes>
+      <RouteOriginProvider><Routes>
         <Route path="/" element={<App />} />
+        <Route path="/403" element={
+          <main className="min-h-screen bg-black p-3 font-mono text-sm text-gray-300">
+            <h1>403 Forbidden</h1>
+            <p>Permission denied.</p>
+          </main>
+        } />
 
         <Route path="/writing/blog" element={<Blog />} />
         <Route path="/writing/blog/:articleId" element={<Blog />} />
@@ -148,16 +155,21 @@ root.render(
         <Route path="/leaderboards/books" element={<Books />} />
 
         <Route path="/trades" element={<SierpinskiPage pageId="trades" />} />
-        <Route path="/trades/cooking" element={<TiledPlane photoPath={"Cooking"} backTo="/trades" />} />
+        <Route path="/cooking" element={<TiledPlane photoPath="Cooking" backTo="/" />} />
+        <Route path="/trades/cooking" element={<Navigate to="/cooking" replace />} />
         <Route path="/trades/ceramics" element={<SierpinskiPage pageId="trades/ceramics" />} />
         <Route path="/trades/ceramics/works" element={<TiledPlane parentFolders={"Ceramics"} backTo="/trades/ceramics" />} />
         <Route path="/trades/ceramics/glazes" element={<MarkdownPage source="/content/glazes/Spreadsheet.md" backTo="/trades/ceramics" />} />
         <Route path="/trades/ceramics/glazes/:glazeId" element={<GlazeRecipe />} />
         <Route path="/trades/richAndFrank" element={<TiledPlane parentFolders={["RichAndFrank", "Wood/Kitchen Towel Roll"]} backTo="/trades" />} />
-        <Route path="/trades/misc" element={<SierpinskiPage pageId="trades/misc" />} />
-        <Route path="/trades/misc/wood" element={<TiledPlane parentFolders={"Wood"} backTo="/trades/misc" />} />
-        <Route path="/trades/misc/leather" element={<TiledPlane parentFolders={"Leather"} backTo="/trades/misc" />} />
-        <Route path="/trades/misc/jewelry" element={<TiledPlane parentFolders={"Jewelry"} backTo="/trades/misc" />} />
+        <Route path="/trades/misc" element={<Navigate to="/trades" replace />} />
+        {(["Wood", "Leather", "Jewelry"] as const).map(folder => {
+          const path = `/trades/${folder.toLowerCase()}`;
+          return <React.Fragment key={path}>
+            <Route path={path} element={<TiledPlane parentFolders={folder} backTo="/trades" />} />
+            <Route path={`/trades/misc/${folder.toLowerCase()}`} element={<Navigate to={path} replace />} />
+          </React.Fragment>;
+        })}
         <Route
           path="/trades/favorites"
           element={
@@ -285,7 +297,7 @@ root.render(
         <Route path="/photography/japan/osaka" element={<TiledPlane photoPath={"/Photography/Japan/Osaka"} backTo={"/photography/japan"} />} />
 
         <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      </Routes></RouteOriginProvider>
     </Router>
   </React.StrictMode>
 );

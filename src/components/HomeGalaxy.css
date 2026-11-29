@@ -1,25 +1,55 @@
 .home-galaxy {
   position: absolute;
   inset: 0;
+  --system-shadow-color: #582d70;
+  --system-text-halo:
+    0 0 .14em var(--system-shadow-color),
+    0 0 .18em var(--system-shadow-color),
+    0 0 .22em var(--system-shadow-color),
+    0 0 .4em rgba(88, 45, 112, .95),
+    0 0 .62em rgba(67, 35, 82, .8);
+}
+
+.map-title { text-shadow: 0 0 .2em rgb(143, 107, 143), 0 0 .2em rgba(143, 107, 143, .6); }
+.home-galaxy .map-title-primary {
+  text-shadow: var(--system-text-halo);
 }
 
 .galaxy-sky {
-  position: absolute; top: -35%; left: -35%; width: 170%; height: 170%; pointer-events: none;
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
 }
 .galaxy-world { position: absolute; inset: 0; }
 .galaxy-map { position: absolute; width: 100%; height: 100%; }
 .galaxy-system {
   position: absolute;
   z-index: 2;
-  width: clamp(76px, 15vmin, 165px);
-  color: #d8b8ff;
+  --marker-size: clamp(86px, 17vmin, 188px);
+  width: var(--marker-size);
+  --marker-shadow: drop-shadow(0 0 clamp(.8px, .16vmin, 2px) rgba(140, 101, 173, .55));
   transform: translate(-50%, -50%);
   text-align: center;
   font: 500 clamp(11px, 1.15vw, 16px)/1.3 monospace;
   text-decoration: none;
 }
-.galaxy-system svg { filter: drop-shadow(0 0 clamp(.8px, .16vmin, 2px) rgba(140, 101, 173, .55)); }
-.galaxy-system:hover .system-label, .galaxy-system:focus-visible .system-label { text-decoration: underline; }
-.system-label { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); transition: opacity .2s; white-space: nowrap; }
+.system-core, .system-arrow { filter: var(--marker-shadow); }
+.system-callout {
+  /* The right branch's upper-right vertex; the SVG tip sits just outside it. */
+  position: absolute; left: 91.667%; bottom: 64.434%;
+  width: clamp(25.5px, 4.5vmin, 48px); aspect-ratio: 48 / 28;
+  transition: opacity .2s;
+}
+.system-arrow { display: block; width: 100%; height: 100%; }
+.home-marker .system-callout {
+  width: clamp(37.1875px, 6.5625vmin, 70px); aspect-ratio: 70 / 28;
+}
+.system-label {
+  position: absolute; left: 95%; bottom: 95%; white-space: nowrap;
+  text-shadow: var(--system-text-halo);
+}
+/* Keep the upper-right label on the map even on a narrow phone. */
+.otherworldia-marker .system-label {
+  left: auto; right: max(-11ch, calc(100% + var(--marker-size) * .41667 - var(--marker-right-space) + 8px));
+}
+.galaxy-system:focus-visible { outline: 1px dashed currentColor; outline-offset: 3px; }
 .home-galaxy.in-flight { pointer-events: none; }
-.in-flight .system-label { opacity: 0; }
+.in-flight .system-callout { opacity: 0; }

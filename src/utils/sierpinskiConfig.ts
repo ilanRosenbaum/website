@@ -301,9 +301,7 @@ function buildAction(actionSpec: ActionSpec, navigate: (url: string) => void): (
   switch (actionSpec.type) {
     case "navigate":
       return () => {
-        if (actionSpec.to) {
-          navigate(actionSpec.to);
-        }
+        if (actionSpec.to) navigate(actionSpec.to);
       };
     case "transition":
       return (hexagonId: number) => {
@@ -369,6 +367,9 @@ async function resolveConfig(
     ...structuredClone(minConfig),
     ...viewInput,
     targetLevels: normalizeTargetLevels(viewInput.targetLevels),
+    zoomDestinations: Object.fromEntries(Object.entries(viewInput.actions || {})
+      .filter(([, action]) => action?.type === "transition" && action.to)
+      .map(([section, action]) => [section, action!.to!])),
     text: normalizeText(viewInput.text),
     styles: {
       ...structuredClone(minConfig.styles),
@@ -452,6 +453,35 @@ async function resolveConfig(
 export async function loadSierpinskiPageConfig(pageId: string, navigate: (url: string) => void): Promise<HexagonConfig> {
   const root = await loadHomeConfig();
   return await resolveConfig(root, pageId, "page", navigate);
+}
+
+export type SkyView = { system: "home" | "links"; x: number; y: number; zoom: number };
+
+// Reconstruct the camera from the actual hex entrances, even for direct visits
+// or sections whose URL does not mirror their parent (e.g. Leaderboards).
+export async function loadSkyView(pageId: string): Promise<SkyView> {
+  const root = await loadHomeConfig();
+  const path: number[] = [];
+  const seen = new Set<string>();
+  let id = pageId;
+  while (id !== "home" && id !== "links" && !seen.has(id)) {
+    seen.add(id);
+    const page = buildViewInput(await loadPageEntry(root, id), "page");
+    const parent = page.backButton?.to?.replace(/^\//, "") || "home";
+    const menu = buildViewInput(await loadPageEntry(root, parent), "page");
+    const slot = HEX_SECTION_ORDER.findIndex(section => menu.actions?.[section]?.to === `/${id}`);
+    if (slot < 0) break;
+    path.unshift(slot);
+    id = parent;
+  }
+  const view: SkyView = { system: id === "links" ? "links" : "home", x: 0, y: 0, zoom: 1 };
+  for (const slot of path) {
+    const angle = slot * Math.PI / 3;
+    view.x += 0.3 * Math.cos(angle) / view.zoom;
+    view.y += 0.3 * Math.sin(angle) / view.zoom;
+    view.zoom *= 3;
+  }
+  return view;
 }
 
 export async function loadSierpinskiAppConfig(pageId: string, navigate: (url: string) => void): Promise<HexagonConfig> {
