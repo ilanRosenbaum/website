@@ -1,4 +1,8 @@
 shared:
+  configRefs:
+    bottomRight:
+      pageId: leaderboards
+      view: app
   targetLevels:
     right: 0
     bottomRight: 0
@@ -14,6 +18,11 @@ app:
       type: reload
       to: /writing
   configRefs:
+    bottomRight:
+      pageId: leaderboards
+      view: app
+      overrides:
+        title: ''
     topRight:
       pageId: writing/about
       view: app
@@ -32,6 +41,9 @@ page:
     topRight:
       type: transition
       to: /writing/about
+    bottomRight:
+      type: transition
+      to: /leaderboards
     left:
       type: navigate
       to: /writing/blog

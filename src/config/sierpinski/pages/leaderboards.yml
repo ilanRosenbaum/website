@@ -24,7 +24,7 @@ page:
     topRight: Books
   backButton:
     exists: true
-    to: /
+    to: /writing
     textColor: '#4c0013'
   confusedButton:
     link: /writing/about/leaderboards

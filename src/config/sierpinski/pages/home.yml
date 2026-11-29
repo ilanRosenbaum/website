@@ -14,9 +14,6 @@ page:
     right:
       type: transition
       to: /photography
-    bottomRight:
-      type: transition
-      to: /leaderboards
     bottomLeft:
       type: transition
       to: /trades
@@ -29,9 +26,6 @@ page:
   configRefs:
     right:
       pageId: photography
-      view: app
-    bottomRight:
-      pageId: leaderboards
       view: app
     bottomLeft:
       pageId: trades
