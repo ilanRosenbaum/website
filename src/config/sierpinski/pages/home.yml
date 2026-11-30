@@ -18,7 +18,7 @@ page:
       opacity: 0.35
     left:
       fill: '#000000'
-      opacity: 0.6
+      opacity: 0.35
   images:
     bottomRight: /Covers/chickenPastaVertical.jpg
     right: /Covers/birdVertical.jpg
