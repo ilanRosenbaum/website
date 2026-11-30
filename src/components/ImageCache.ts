@@ -23,6 +23,9 @@ const CACHE_EXPIRY_MS = 1000 * 60 * 60; // 1 hour
 
 class ImageCache {
   private urlCache: Map<string, Promise<string>>;
+  private resolvedUrls = new Map<string, string>();
+  private unsavedUrls: Record<string, string> = {};
+  private saveTimer?: ReturnType<typeof setTimeout>;
   private folderListingCache: Map<string, Promise<{ prefixes: StorageReference[]; items: StorageReference[] }>>;
   private metadataCache: Map<string, Promise<{ updated: string; timeCreated: string }>>;
 
@@ -40,7 +43,7 @@ class ImageCache {
 
       // Load URLs
       Object.entries(savedCache.urls || {}).forEach(([key, value]) => {
-        this.urlCache.set(key, Promise.resolve(value));
+        if (value) this.resolvedUrls.set(key, value);
       });
 
       // Load folder listings (if not expired)
@@ -64,24 +67,16 @@ class ImageCache {
     }
   }
 
-  private saveToLocalStorage() {
+  private saveUrls() {
+    this.saveTimer = undefined;
     try {
-      const urlsObj: Record<string, string> = {};
-      this.urlCache.forEach((promise, key) => {
-        // Only save resolved promises (skip pending ones)
-        promise.then((url) => {
-          if (url) urlsObj[key] = url;
-        });
-      });
-
-      // For folder listings and metadata, we save them incrementally
       const savedCache: CachedData = JSON.parse(localStorage.getItem("firebaseCache") || '{"urls":{},"folderListings":{},"fileMetadata":{}}');
-      savedCache.urls = { ...savedCache.urls, ...urlsObj };
-
+      savedCache.urls = { ...savedCache.urls, ...this.unsavedUrls };
       localStorage.setItem("firebaseCache", JSON.stringify(savedCache));
     } catch (error) {
       console.warn("Error saving cache to localStorage:", error);
     }
+    this.unsavedUrls = {};
   }
 
   private saveFolderListingToLocalStorage(path: string, prefixes: string[], items: string[]) {
@@ -112,7 +107,11 @@ class ImageCache {
     }
   }
 
+  peek(path: string) { return this.resolvedUrls.get(path); }
+
   async getImage(path: string): Promise<string> {
+    const cached = this.peek(path);
+    if (cached) return cached;
     if (!this.urlCache.has(path)) {
       this.urlCache.set(path, this.fetchImage(path));
     }
@@ -123,30 +122,20 @@ class ImageCache {
     try {
       const imageRef = ref(storage, path);
       const url = await getDownloadURL(imageRef);
-      this.saveToLocalStorage();
+      this.resolvedUrls.set(path, url);
+      this.unsavedUrls[path] = url;
+      if (!this.saveTimer) this.saveTimer = setTimeout(() => this.saveUrls(), 100);
       return url;
     } catch (error) {
       console.error("Error fetching image from Firebase:", error);
       return "";
+    } finally {
+      this.urlCache.delete(path);
     }
   }
 
   async getDownloadURL(path: string): Promise<string> {
-    if (!this.urlCache.has(path)) {
-      const promise = (async () => {
-        try {
-          const fileRef = ref(storage, path);
-          const url = await getDownloadURL(fileRef);
-          this.saveToLocalStorage();
-          return url;
-        } catch (error) {
-          console.error("Error fetching download URL:", error);
-          return "";
-        }
-      })();
-      this.urlCache.set(path, promise);
-    }
-    return this.urlCache.get(path)!;
+    return this.getImage(path);
   }
 
   async listAll(path: string): Promise<{ prefixes: StorageReference[]; items: StorageReference[] }> {
@@ -229,6 +218,8 @@ class ImageCache {
 
   // Force refresh a specific path (useful when you know content has changed)
   invalidate(path: string) {
+    this.resolvedUrls.delete(path);
+    delete this.unsavedUrls[path];
     this.urlCache.delete(path);
     this.folderListingCache.delete(path);
     this.metadataCache.delete(path);

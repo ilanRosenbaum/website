@@ -13,18 +13,20 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 import React, { useRef, useEffect, useState, useMemo } from "react";
 import * as d3 from "d3";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation, useNavigationType } from "react-router-dom";
 import BackButton from "./BackButton";
-import { imageCache } from "./ImageCache";
+import { cachedCover, coverImage, coverPattern, loadCover } from "../utils/mapCovers";
 import { COLORS, Footer } from "../Constants";
 import FastModeToggle from "./FastModeToggle";
 import HomeGalaxy from "./HomeGalaxy";
 import GalaxySky from "./GalaxySky";
 import { layoutGalaxy } from "../utils/galaxyPlaces";
-import { RouteOrigin } from "./RouteOrigin";
-import { animateHexZoom } from "../utils/sierpinskiTransition";
+import { MapNavigate, RouteOrigin } from "./RouteOrigin";
+import { animateHexZoom, arriving, motionEnabled, type ControlFlight } from "../utils/sierpinskiTransition";
 import { missingHexes } from "../utils/sparseHexes";
-import type { SkyView } from "../utils/sierpinskiConfig";
+import { hexPaint } from "../utils/hexPaint";
+import { defaultTitleSize, mapLabel } from "../utils/mapLabels";
+import { loadSierpinskiPageConfig, type SkyView } from "../utils/sierpinskiConfig";
 
 export type HexSection = "right" | "bottomRight" | "bottomLeft" | "left" | "topLeft" | "topRight";
 
@@ -94,35 +96,10 @@ function getTextForSection(text: HexTextMap, section: string): string {
   return text[section as HexSection] || text[String(sectionIndex + 1)] || text[sectionIndex + 1] || "";
 }
 
-// Keep existing helper functions the same...
-function preloadImages(config: HexagonConfig) {
-  Object.values(config.images).forEach((imagePath) => {
-    imageCache.getImage(imagePath);
-  });
-
-  if (config.config) {
-    Object.values(config.config).forEach((subConfig) => {
-      preloadImages(subConfig);
-    });
-  }
-}
-
 function generateUniqueId(config: HexagonConfig, section: string, sectionPath: string = ""): string {
   const baseId = config.imageId || config.title || "root";
   const pathPrefix = sectionPath ? `${sectionPath}-` : "";
   return `image-fill-${pathPrefix}${baseId}-${section}`.replace(/\s+/g, "-").toLowerCase();
-}
-
-function hexToRgbA(hex: string, opacity = 0.5) {
-  if (/^#([A-Fa-f0-9]{3}){1,2}$/.test(hex)) {
-    let c: any = hex.substring(1).split("");
-    if (c.length === 3) {
-      c = [c[0], c[0], c[1], c[1], c[2], c[2]];
-    }
-    c = "0x" + c.join("");
-    return "rgba(" + [(c >> 16) & 255, (c >> 8) & 255, c & 255].join(",") + `,${opacity})`;
-  }
-  throw new Error("Bad Hex");
 }
 
 export function throttle<F extends (...args: any[]) => any>(func: F, limit: number): (...args: Parameters<F>) => void {
@@ -145,55 +122,29 @@ export function throttle<F extends (...args: any[]) => any>(func: F, limit: numb
   };
 }
 
-export function getThumbPath(originalPath: string): string {
-  // Extract the base filename and extension
-  const lastSlashIndex = originalPath.lastIndexOf("/");
-  const filename = originalPath.substring(lastSlashIndex + 1);
-  const lastDotIndex = filename.lastIndexOf(".");
-
-  if (lastDotIndex === -1) return originalPath; // No extension found
-
-  const baseFilename = filename.substring(0, lastDotIndex);
-  const extension = filename.substring(lastDotIndex);
-
-  return `/Covers/thumbnails/${baseFilename}_300x300${extension}`;
-}
-
-async function addPatterns(defs: d3.Selection<SVGDefsElement, unknown, null, undefined>, config: HexagonConfig) {
+function addPatterns(defs: d3.Selection<SVGDefsElement, unknown, null, undefined>, config: HexagonConfig, path = "") {
   // Helper function to create a pattern
   const createPattern = (uniqueId: string, imageUrl: string, brightness?: number) => {
     const pattern = defs
       .append("pattern")
-      .attr("id", uniqueId)
-      .attr("patternUnits", "objectBoundingBox")
-      .attr("patternContentUnits", "objectBoundingBox")
-      .attr("width", 1)
-      .attr("height", 1);
+      .attr("id", uniqueId);
+    Object.entries(coverPattern).forEach(([key, value]) => pattern.attr(key, value));
 
-    const image = pattern.append("image").attr("xlink:href", imageUrl).attr("width", 1).attr("height", 1).attr("preserveAspectRatio", "xMidYMid slice");
+    const image = pattern.append("image").attr("xlink:href", imageUrl);
+    Object.entries(coverImage).forEach(([key, value]) => image.attr(key, value));
     if (brightness !== undefined) image.style("filter", `brightness(${brightness})`);
   };
 
-  // Collect all configs including nested ones with their section paths
-  const getAllConfigs = (config: HexagonConfig, sectionPath: string = ""): Array<{ config: HexagonConfig; path: string }> => {
-    const configs = [{ config, path: sectionPath }];
-    if (config.config) {
-      Object.entries(config.config).forEach(([section, subConfig]) => {
-        const newPath = sectionPath ? `${sectionPath}-${section}` : section;
-        configs.push(...getAllConfigs(subConfig, newPath));
-      });
-    }
-    return configs;
-  };
-
-  // Install each cover independently; one slow request must not blank the map.
-  await Promise.all(getAllConfigs(config).flatMap(({ config: cfg, path }) =>
-    Object.entries(cfg.images).map(async ([key, imagePath]) => {
-      const uniqueId = generateUniqueId(cfg, key, path);
-      const url = await imageCache.getImage(getThumbPath(imagePath)) || await imageCache.getImage(imagePath);
-      if (url) createPattern(uniqueId, url, cfg.imageBrightness?.[key]);
-    })
-  ));
+  Object.entries(config.images).forEach(([key, imagePath]) => {
+    const install = (url: string) => {
+      if (url && defs.node()?.isConnected) createPattern(generateUniqueId(config, key, path), url, config.imageBrightness?.[key]);
+    };
+    const warm = cachedCover(imagePath);
+    if (warm) install(warm);
+    else loadCover(imagePath).then(install);
+  });
+  Object.entries(config.config || {}).forEach(([section, child]) =>
+    addPatterns(defs, child, path ? `${path}-${section}` : section));
 }
 
 const defaultSky: SkyView = { system: "home", x: 0, y: 0, zoom: 1 };
@@ -202,7 +153,9 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig; skyView?: SkyView; ga
   const isTransitioningRef = useRef(false);
   const navigate = useNavigate();
   const location = useLocation();
+  const navigationType = useNavigationType();
   const from = React.useContext(RouteOrigin);
+  const mapNavigate = React.useContext(MapNavigate);
   const effectiveBackTo = (location.state as any)?.backTo || config.backButton.to || "/";
   const [dimensions, setDimensions] = useState({
     width: window.innerWidth,
@@ -274,12 +227,7 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig; skyView?: SkyView; ga
       resizeObserver.disconnect();
       hexagonPathCache.clear();
     };
-  }, [dimensions.width, dimensions.height, hexagonPathCache]);
-
-  useEffect(() => {
-    if (!svgRef.current) return;
-    preloadImages(config);
-  }, [config]);
+  }, [dimensions.width, dimensions.height, hexagonPathCache, config]);
 
   React.useLayoutEffect(() => {
     if (!svgRef.current) return;
@@ -347,31 +295,18 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig; skyView?: SkyView; ga
       if (level === targetLevel) {
         // Use memoized point generation
         const hexPoints = geometry.createHexagonPoints(x, y, size);
-        const style = currentConfig.styles[section] || currentConfig.styles.default;
-        const dropShadowColor = currentConfig.dropShadow ? hexToRgbA(currentConfig.dropShadow) : "rgba(75, 0, 130, 0.5)";
+        const style = hexPaint(currentConfig, section, sectionPath ? 3 ** -sectionPath.split("-").length : 1);
 
-        const hexagonPolygon = group.append("polygon");
+        const hexagonPolygon = group.append("polygon")
+          .attr("data-painted-section", sectionPath ? `${sectionPath}-${section}` : section)
+          .attr("data-painted-level", level);
 
         const imageSource = currentConfig.images[section] || (parentConfig && parentConfig.images[section]);
-        if (imageSource) {
-          const uniqueId = generateUniqueId(currentConfig.images[section] ? currentConfig : parentConfig!, section, sectionPath);
-          hexagonPolygon
-            .attr("points", hexPoints.map((p) => p.join(",")).join(" "))
-            .attr("stroke", "black")
-            .attr("stroke-width", "0.4")
-            .attr("opacity", style.opacity)
-            .style("filter", `drop-shadow(0 0px 1em ${dropShadowColor})`)
-            .attr("fill", `url(#${uniqueId}) ${style.fill}`);
-        } else {
-          group
-            .append("polygon")
-            .attr("points", hexPoints.map((p) => p.join(",")).join(" "))
-            .attr("stroke", "black")
-            .attr("stroke-width", "0.4")
-            .attr("opacity", style.opacity)
-            .style("filter", `drop-shadow(0 0px 1em ${dropShadowColor})`)
-            .attr("fill", style.fill);
-        }
+        const pattern = imageSource && generateUniqueId(currentConfig.images[section] ? currentConfig : parentConfig!, section, sectionPath);
+        hexagonPolygon.attr("points", hexPoints.map(p => p.join(",")).join(" "))
+          .attr("stroke", "black").attr("stroke-width", style.strokeWidth)
+          .attr("opacity", style.opacity).style("filter", style.filter)
+          .attr("fill", pattern ? `url(#${pattern}) ${style.fill}` : style.fill);
 
         group
           .append("polygon")
@@ -396,23 +331,8 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig; skyView?: SkyView; ga
         const hexPoints = geometry.createHexagonPoints(x, y, size);
         const [centerX, centerY] = geometry.getPolygonCenter(hexPoints);
 
-        group
-          .append("text")
-          .attr("x", centerX)
-          .attr("y", centerY)
-          .attr("text-anchor", "middle")
-          .attr("dominant-baseline", "middle")
-          .attr("fill", currentConfig.textColor || COLORS.BACK_BUTTON_TEXT)
-          .style("font-size", config.textSize || "1.5vw")
-          .style("font-family", "Courier new, monospace")
-          .style("font-weight", "500")
-          .style("text-shadow", "0 0 0.1em black, 0 0 0.2em rgba(143, 107, 143, .6)")
-          .text(getTextForSection(currentConfig.text, section))
-          .style("opacity", 0)
-          .transition()
-          .duration(500)
-          .ease(d3.easeCubicInOut)
-          .style("opacity", 1);
+        mapLabel(group.node()!, centerX, centerY, getTextForSection(currentConfig.text, section),
+          config.textSize || "1.5vw", currentConfig.textColor || COLORS.BACK_BUTTON_TEXT, "section", section);
 
         group
           .append("polygon")
@@ -420,6 +340,7 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig; skyView?: SkyView; ga
           .attr("fill", "transparent")
           .style("pointer-events", "fill")
           .attr("id", `hexagon-${currentHexagonId}`)
+          .attr("data-hex-path", section)
           .style("opacity", 0);
 
         group.attr("data-scale", "1");
@@ -457,25 +378,13 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig; skyView?: SkyView; ga
           .style("cursor", "pointer")
           .style("pointer-events", "none");
 
-        group
-          .append("text")
-          .attr("x", centerX)
-          .attr("y", centerY)
-          .attr("text-anchor", "middle")
-          .attr("dominant-baseline", "middle")
-          .attr("fill", COLORS.MARKDOWN_TEXT)
-          .style("pointer-events", "none")
-          .style("font-size", currentConfig.titleSize || config.titleSize || "max(1.8vw, 1.8vh)")
-          .style("font-family", "Courier New, monospace")
-          .attr("class", isMainHexagon ? "map-title map-title-primary" : "map-title")
-          .text(currentConfig.title || "");
+        mapLabel(group.node()!, centerX, centerY, currentConfig.title,
+          currentConfig.titleSize || config.titleSize || defaultTitleSize, COLORS.MARKDOWN_TEXT,
+          isMainHexagon ? (galaxySystem ? "system" : "primary") : "title", sectionPath);
 
         // Child tiles are SVG siblings drawn later; keep the galaxy title and its halo above them.
         if (isMainHexagon && galaxySystem) group.raise();
 
-        if (currentConfig.title !== config.title) {
-          group.style("opacity", 0).transition("fade").duration(500).ease(d3.easeCubicInOut).style("opacity", 1);
-        }
       }
     }
 
@@ -554,29 +463,68 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig; skyView?: SkyView; ga
     };
   }, [config, geometry, dimensions, galaxySystem]);
 
+  const [controls, setControls] = useState<(ControlFlight & { owner: HexagonConfig }) | null>(null);
+  const preview = controls?.owner === config ? controls.config : undefined;
+  React.useLayoutEffect(() => {
+    setControls(null);
+    const viewport = svgRef.current?.closest(".hex-viewport");
+    const prepare = (event: Event) => {
+      const detail = (event as CustomEvent<ControlFlight>).detail;
+      setControls({ ...detail, owner: config });
+    };
+    viewport?.addEventListener("map-controls-flight", prepare);
+    return () => viewport?.removeEventListener("map-controls-flight", prepare);
+  }, [config]);
+
+  React.useLayoutEffect(() => {
+    if (!controls || !preview) return;
+    const { timing, animation } = controls;
+    const elements = svgRef.current?.closest(".hex-viewport")?.querySelectorAll("[data-flight-control=true]");
+    const fades = Array.from(elements || []).map(el => el.animate(arriving, { ...timing, fill: "both" }));
+    let active = true;
+    animation.ready.then(() => {
+      if (active && animation.startTime !== null) fades.forEach(fade => { fade.startTime = animation.startTime; });
+    }).catch(() => {});
+    const clear = () => { if (active) setControls(null); };
+    // On a forward flight keep the destination controls visible until React swaps routes.
+    animation.finished.then(() => { if (timing.direction === "reverse") clear(); }, clear);
+    return () => { active = false; fades.forEach(fade => fade.cancel()); };
+  }, [controls, preview]);
+
   React.useLayoutEffect(() => {
     const slot = HEX_SECTION_ORDER.findIndex(section => config.zoomDestinations?.[section] === from);
     const svg = svgRef.current;
-    if (!svg || slot < 0) return;
-    const flight = animateHexZoom(svg.querySelector(`#hexagon-${slot + 1}`), true);
+    if (!svg || !from || !svg.animate || !motionEnabled()) return;
+    if (slot < 0) {
+      const origin = location.state?.galaxyArrivalFrom;
+      if (!galaxySystem || navigationType !== "PUSH" || origin !== (from.slice(1) || "home")) return;
+      const viewport = svg.closest(".hex-viewport")!;
+      const callouts = Array.from(viewport.querySelectorAll("a.galaxy-system .system-callout"));
+      const fades = callouts.map(el => el.animate([{ opacity: 0 }, { opacity: 1 }],
+        { duration: 750, easing: "ease-in-out", fill: "backwards" }));
+      return () => fades.forEach(fade => fade.cancel());
+    }
+    const flight = animateHexZoom(svg.querySelector(`#hexagon-${slot + 1}`), true, undefined,
+      () => loadSierpinskiPageConfig(from.slice(1) || "home", mapNavigate));
     return () => {
       flight?.cancel();
       delete svg.dataset.navTransition;
     };
-  }, [config, from]);
+  }, [config, from, mapNavigate, galaxySystem, navigationType, location.state]);
 
   const places = useMemo(() => layoutGalaxy(dimensions.width, dimensions.height), [dimensions]);
   const map = <svg ref={svgRef} style={{ position: "relative", zIndex: 1 }} />;
 
   return (
     <div className="hex-viewport h-screen w-screen bg-black/90 fixed overflow-hidden">
+      <React.Fragment key={`controls:${location.pathname}`}>
       <FastModeToggle />
       <div className="absolute pt-8 pl-8 z-10 flex flex-col">
-        {config.backButton.exists && (
-          <BackButton textColor={config.textColor || COLORS.BACK_BUTTON_TEXT} color={config.styles.default.fill || COLORS.BACK_BUTTON_PURPLE} to={effectiveBackTo} />
+        {(config.backButton.exists || preview?.backButton.exists) && (
+          <div data-map-control="back" data-flight-control={!config.backButton.exists}><BackButton textColor={(config.backButton.exists ? config : preview)?.textColor || COLORS.BACK_BUTTON_TEXT} color={(config.backButton.exists ? config : preview)?.styles.default.fill || COLORS.BACK_BUTTON_PURPLE} to={effectiveBackTo} /></div>
         )}
-        {config.confusedButton && (
-          <div className="map-help relative" style={{ marginTop: "calc(max(8vw, 8vh) * -0.134)" }}>
+        {(config.confusedButton || preview?.confusedButton) && (
+          <div data-map-control="help" data-flight-control={!config.confusedButton} className="map-help relative" style={{ marginTop: "calc(max(8vw, 8vh) * -0.134)" }}>
             {/* Black border hexagon behind, offset up slightly to create top-edge border */}
             <div
               className="absolute"
@@ -591,7 +539,8 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig; skyView?: SkyView; ga
             />
             <div
               onClick={() => {
-                const link = config.confusedButton!.link;
+                const link = config.confusedButton?.link;
+                if (!link) return;
                 if (link.startsWith("http://") || link.startsWith("https://")) {
                   window.open(link, "_blank", "noopener,noreferrer");
                 } else {
@@ -613,7 +562,7 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig; skyView?: SkyView; ga
               <p
                 className="absolute inset-0 flex items-center justify-center text-center"
                 style={{
-                  color: config.textColor || COLORS.BACK_BUTTON_TEXT,
+                  color: (config.confusedButton ? config : preview)?.textColor || COLORS.BACK_BUTTON_TEXT,
                   fontFamily: "Courier new, monospace",
                   fontSize: "max(0.7vw, 0.7vh)",
                   fontWeight: "500",
@@ -627,6 +576,7 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig; skyView?: SkyView; ga
           </div>
         )}
       </div>
+      </React.Fragment>
       <div key={location.pathname} data-hex-scene className="absolute inset-0">
       <GalaxySky view={skyView} places={places} />
       {galaxySystem ? <HomeGalaxy key={galaxySystem} activeSystem={galaxySystem} places={places}>{map}</HomeGalaxy> : (
@@ -635,7 +585,7 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig; skyView?: SkyView; ga
         </div>
       )}
       </div>
-      <div className="absolute bottom-0 left-0 right-0">
+      <div key={`footer:${location.pathname}`} className="absolute bottom-0 left-0 right-0">
         <Footer />
       </div>
     </div>

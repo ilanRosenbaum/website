@@ -52,7 +52,8 @@ interface HomeRoot {
   pages: PageTree;
 }
 
-let homeConfigPromise: Promise<HomeRoot> | null = null;
+let homeConfig: HomeRoot | undefined;
+let pageEntries: ReturnType<typeof flattenPageTree>;
 const yamlDocumentCache = new Map<string, unknown>();
 
 function normalizeSectionKey(sectionKey: string): HexSection | null {
@@ -139,52 +140,18 @@ function mergeHexConfigInput(base: HexConfigInput, override: HexConfigInput): He
   };
 }
 
-function cloneHexagonConfig(config: HexagonConfig): HexagonConfig {
-  const clonedConfig: HexagonConfig = {
-    ...config,
-    targetLevels: { ...config.targetLevels },
-    styles: Object.fromEntries(Object.entries(config.styles).map(([key, value]) => [key, { ...value }])),
-    actions: { ...config.actions },
-    images: { ...config.images },
-    text: { ...config.text },
-    backButton: { ...config.backButton },
-    confusedButton: config.confusedButton ? { ...config.confusedButton } : undefined
-  };
-
-  if (config.config) {
-    clonedConfig.config = Object.fromEntries(Object.entries(config.config).map(([key, value]) => [key, cloneHexagonConfig(value)]));
-  } else {
-    delete clonedConfig.config;
+function loadHomeConfig(): HomeRoot {
+  if (homeConfig) return homeConfig;
+  const root = loadYamlDocument("home.yml") as HomeRoot;
+  if (root.presetsFile) {
+    const doc = loadYamlDocument(root.presetsFile) as Pick<HomeRoot, "presets">;
+    root.presets = { ...doc.presets, ...root.presets };
   }
-
-  return clonedConfig;
+  pageEntries = flattenPageTree(root.pages);
+  return homeConfig = root;
 }
 
-async function loadHomeConfig(): Promise<HomeRoot> {
-  if (homeConfigPromise) {
-    return homeConfigPromise;
-  }
-
-  homeConfigPromise = Promise.resolve()
-    .then(async () => {
-      const root = parse(getSierpinskiYamlSource("home.yml")) as HomeRoot;
-
-      if (root.presetsFile) {
-        const presetsDoc = await loadYamlDocument(root.presetsFile);
-        const presetsFromFile = (presetsDoc as { presets?: Record<string, HexConfigInput> })?.presets || {};
-        root.presets = {
-          ...presetsFromFile,
-          ...(root.presets || {})
-        };
-      }
-
-      return root;
-    });
-
-  return homeConfigPromise;
-}
-
-async function loadYamlDocument(relativePath: string): Promise<unknown> {
+function loadYamlDocument(relativePath: string): unknown {
   const normalizedPath = relativePath.replace(/^\/+/, "");
   if (yamlDocumentCache.has(normalizedPath)) {
     return yamlDocumentCache.get(normalizedPath)!;
@@ -257,15 +224,14 @@ function getBasePageInput(entry: PageEntry): HexConfigInput {
   return base;
 }
 
-async function loadPageEntry(root: HomeRoot, pageId: string): Promise<PageEntry> {
-  const pages = flattenPageTree(root.pages || {});
-  const rawEntry = pages[pageId];
+function loadPageEntry(pageId: string): PageEntry {
+  const rawEntry = pageEntries[pageId];
   if (!rawEntry) {
     throw new Error(`Unknown Sierpinski page id: ${pageId}`);
   }
 
   if (isPageRefEntry(rawEntry)) {
-    const parsed = (await loadYamlDocument(rawEntry.file)) as PageEntry;
+    const parsed = loadYamlDocument(rawEntry.file) as PageEntry;
     return parsed || {};
   }
 
@@ -300,6 +266,7 @@ function resolveWithExtends(root: HomeRoot, input?: HexConfigInput): HexConfigIn
 
 function buildAction(actionSpec: ActionSpec, navigate: (url: string) => void): (hexagonId: number) => void {
   switch (actionSpec.type) {
+    case "reload": // Legacy name for internal links in the map YAML.
     case "navigate":
       return () => {
         if (actionSpec.to) navigate(actionSpec.to);
@@ -307,7 +274,8 @@ function buildAction(actionSpec: ActionSpec, navigate: (url: string) => void): (
     case "transition":
       return (hexagonId: number) => {
         if (actionSpec.to) {
-          performTransitionAndRedirect(hexagonId, actionSpec.to, navigate);
+          const to = actionSpec.to;
+          performTransitionAndRedirect(hexagonId, to, navigate, () => loadSierpinskiPageConfig(to.slice(1) || "home", navigate));
         }
       };
     case "external":
@@ -321,12 +289,6 @@ function buildAction(actionSpec: ActionSpec, navigate: (url: string) => void): (
         }
         window.open(actionSpec.url, "_blank", "noopener,noreferrer");
       };
-    case "reload":
-      return () => {
-        if (actionSpec.to) {
-          window.location.href = actionSpec.to;
-        }
-      };
     case "alert":
       return (hexagonId: number) => {
         alert(actionSpec.message || `Hexagon ${hexagonId} clicked!`);
@@ -336,19 +298,19 @@ function buildAction(actionSpec: ActionSpec, navigate: (url: string) => void): (
   }
 }
 
-async function resolveConfig(
+function resolveConfig(
   root: HomeRoot,
   pageId: string,
   view: HexView,
   navigate: (url: string) => void,
   visited: Set<string> = new Set()
-): Promise<HexagonConfig> {
+): HexagonConfig {
   const visitKey = `${pageId}:${view}`;
   if (visited.has(visitKey)) {
     throw new Error(`Circular Sierpinski config reference detected: ${visitKey}`);
   }
 
-  const page = await loadPageEntry(root, pageId);
+  const page = loadPageEntry(pageId);
 
   const viewInput = resolveWithExtends(root, buildViewInput(page, view));
   const nextVisited = new Set(visited);
@@ -389,59 +351,30 @@ async function resolveConfig(
 
   if (viewInput.configRefs) {
     const nested: Record<string, HexagonConfig> = {};
-    const nestedPromises: Array<Promise<void>> = [];
     Object.entries(viewInput.configRefs).forEach(([section, ref]) => {
       if (!ref?.pageId) {
         return;
       }
 
       const nestedView = ref.view || "app";
-      const nestedConfigPromise = resolveConfig(root, ref.pageId, nestedView, navigate, nextVisited);
-
-      nestedPromises.push(
-        nestedConfigPromise.then((nestedConfig) => {
-          if (ref.overrides) {
-            const overridden = cloneHexagonConfig(nestedConfig);
-
-            // Only apply explicitly specified scalar overrides
-            if (ref.overrides.title !== undefined) overridden.title = ref.overrides.title;
-            if (ref.overrides.titleSize !== undefined) overridden.titleSize = ref.overrides.titleSize;
-            if (ref.overrides.imageId !== undefined) overridden.imageId = ref.overrides.imageId;
-            if (ref.overrides.textColor !== undefined) overridden.textColor = ref.overrides.textColor;
-            if (ref.overrides.dropShadow !== undefined) overridden.dropShadow = ref.overrides.dropShadow;
-
-            // Only override collection properties if they have actual entries
-            if (ref.overrides.targetLevels && Object.keys(ref.overrides.targetLevels).length > 0) {
-              overridden.targetLevels = normalizeTargetLevels(ref.overrides.targetLevels);
-            }
-            if (ref.overrides.text && Object.keys(ref.overrides.text).length > 0) {
-              overridden.text = normalizeText(ref.overrides.text);
-            }
-            if (ref.overrides.images && Object.keys(ref.overrides.images).length > 0) {
-              overridden.images = { ...overridden.images, ...ref.overrides.images };
-            }
-            if (ref.overrides.styles && Object.keys(ref.overrides.styles).length > 0) {
-              overridden.styles = { ...overridden.styles, ...ref.overrides.styles };
-            }
-            if (ref.overrides.actions && Object.keys(ref.overrides.actions).length > 0) {
-              const overrideActions: HexagonConfig["actions"] = {};
-              Object.entries(ref.overrides.actions).forEach(([sectionKey, spec]) => {
-                if (!spec) return;
-                overrideActions[sectionKey] = buildAction(spec, navigate);
-              });
-              overridden.actions = { ...overridden.actions, ...overrideActions };
-            }
-
-            nested[section] = overridden;
-            return;
-          }
-
-          nested[section] = nestedConfig;
-        })
-      );
+      const nestedConfig = resolveConfig(root, ref.pageId, nestedView, navigate, nextVisited);
+      nested[section] = nestedConfig;
+      const overrides = ref.overrides;
+      if (!overrides) return;
+      // Each slot has a fresh child config; the page cache holds only finished maps.
+      for (const key of ["title", "titleSize", "imageId", "textColor", "dropShadow"] as const) {
+        if (overrides[key] !== undefined) nestedConfig[key] = overrides[key];
+      }
+      if (overrides.targetLevels && Object.keys(overrides.targetLevels).length) {
+        nestedConfig.targetLevels = normalizeTargetLevels(overrides.targetLevels);
+      }
+      if (overrides.text && Object.keys(overrides.text).length) nestedConfig.text = normalizeText(overrides.text);
+      Object.assign(nestedConfig.images, overrides.images);
+      Object.assign(nestedConfig.styles, overrides.styles);
+      Object.entries(overrides.actions || {}).forEach(([key, spec]) => {
+        if (spec) nestedConfig.actions[key] = buildAction(spec, navigate);
+      });
     });
-
-    await Promise.all(nestedPromises);
 
     if (Object.keys(nested).length > 0) {
       config.config = nested;
@@ -451,25 +384,37 @@ async function resolveConfig(
   return config;
 }
 
-export async function loadSierpinskiPageConfig(pageId: string, navigate: (url: string) => void): Promise<HexagonConfig> {
-  const root = await loadHomeConfig();
-  return await resolveConfig(root, pageId, "page", navigate);
+const mapsByNavigator = new WeakMap<(url: string) => void, Map<string, HexagonConfig>>();
+export function cachedPageConfig(pageId: string, navigate: (url: string) => void) {
+  return mapsByNavigator.get(navigate)?.get(pageId);
+}
+export function loadSierpinskiPageConfig(pageId: string, navigate: (url: string) => void): HexagonConfig {
+  let maps = mapsByNavigator.get(navigate);
+  if (!maps) mapsByNavigator.set(navigate, maps = new Map());
+  const cached = maps.get(pageId);
+  if (cached) return cached;
+  const config = resolveConfig(loadHomeConfig(), pageId, "page", navigate);
+  maps.set(pageId, config);
+  return config;
 }
 
 export type SkyView = { system: SystemId; x: number; y: number; zoom: number };
 
 // Reconstruct the camera from the actual hex entrances, even for direct visits
 // or sections whose URL does not mirror their parent (e.g. Leaderboards).
-export async function loadSkyView(pageId: string): Promise<SkyView> {
-  const root = await loadHomeConfig();
+const skyViews = new Map<string, SkyView>();
+export function loadSkyView(pageId: string): SkyView {
+  const cached = skyViews.get(pageId);
+  if (cached) return cached;
+  loadHomeConfig();
   const path: number[] = [];
   const seen = new Set<string>();
   let id = pageId;
   while (!isSystem(id) && !seen.has(id)) {
     seen.add(id);
-    const page = buildViewInput(await loadPageEntry(root, id), "page");
+    const page = buildViewInput(loadPageEntry(id), "page");
     const parent = page.backButton?.to?.replace(/^\//, "") || "home";
-    const menu = buildViewInput(await loadPageEntry(root, parent), "page");
+    const menu = buildViewInput(loadPageEntry(parent), "page");
     const childRoute = `/${id}`;
     const slot = HEX_SECTION_ORDER.findIndex(section => menu.actions?.[section]?.to === childRoute);
     if (slot < 0) break;
@@ -483,10 +428,10 @@ export async function loadSkyView(pageId: string): Promise<SkyView> {
     view.y += 0.3 * Math.sin(angle) / view.zoom;
     view.zoom *= 3;
   }
+  skyViews.set(pageId, view);
   return view;
 }
 
 export async function loadSierpinskiAppConfig(pageId: string, navigate: (url: string) => void): Promise<HexagonConfig> {
-  const root = await loadHomeConfig();
-  return await resolveConfig(root, pageId, "app", navigate);
+  return resolveConfig(loadHomeConfig(), pageId, "app", navigate);
 }
