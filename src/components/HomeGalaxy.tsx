@@ -42,7 +42,7 @@ function preview(config: HexagonConfig): React.ReactNode {
       return <g opacity={style.opacity}>
         {config.images[section]
           ? <Cover path={config.images[section]} brightness={config.imageBrightness?.[section]} fallback={style.fill} />
-          : <path d={hex} />}
+          : <path d={hex} fill={style.fill} />}
       </g>;
     }
     return <g key={section} transform={offset(i)}>
