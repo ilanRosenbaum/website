@@ -30,8 +30,10 @@ export function titleHalo(text: SVGTextElement) {
     filter = document.createElementNS(ns, "filter");
     filter.id = `map-halo-${++haloId}`;
     filter.dataset.em = String(em);
-    filter.setAttribute("x", "-250%"); filter.setAttribute("width", "600%");
-    filter.setAttribute("y", "-250%"); filter.setAttribute("height", "600%");
+    // The widest blur has σ < .08em. Leave generous ink padding without
+    // requesting a six-by-six-label filter surface as the camera scales up.
+    filter.setAttribute("x", "-50%"); filter.setAttribute("width", "200%");
+    filter.setAttribute("y", "-50%"); filter.setAttribute("height", "200%");
     filter.setAttribute("color-interpolation-filters", "sRGB");
     filter.innerHTML = haloLayers.map(({ radius, rgb, alpha }, i) =>
       `<feGaussianBlur in="SourceAlpha" stdDeviation="${em * radius * haloScale / 2}" result="blur"/><feFlood flood-color="rgb(${rgb})" flood-opacity="${alpha}"/><feComposite in2="blur" operator="in" result="halo${i}"/>`

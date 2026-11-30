@@ -88,12 +88,17 @@ export function animateHexZoom(hexagon: SVGPolygonElement | null, reverse: boole
   // One camera for the hexes and both star layers; controls stay outside it.
   const timing: KeyframeAnimationOptions = { duration: TRANSITION_DURATION_MS, easing: "ease-in-out",
     direction: reverse ? "reverse" : "normal", fill: reverse ? "backwards" : "forwards" };
+  if (!reverse) scene.dataset.hexZoomIn = "";
   const flight = scene.animate([
     { transform: "translate(0, 0) scale(1)" },
     { transform: `translate(${dx * HEX_ZOOM}px, ${dy * HEX_ZOOM}px) scale(${HEX_ZOOM})` }
   ], timing);
-  const source = Array.from(svg.querySelectorAll("text"));
   const config = destination?.();
+  const selected = hexagon.closest<SVGGElement>("[data-map-branch]");
+  const source = Array.from(svg.querySelectorAll("text")).filter(text => {
+    const branch = text.closest("[data-map-branch]");
+    return !selected || !branch || branch === selected;
+  });
   const layer = config && flightLabels(svg, config, target.x + target.width / 2,
     target.y + target.height / 2, 1 / HEX_ZOOM, hexagon.dataset.hexPath);
   const fades = layer ? fadeHex(source, layer, timing, changingControls(scene, config)) : [];
@@ -103,7 +108,10 @@ export function animateHexZoom(hexagon: SVGPolygonElement | null, reverse: boole
     fades.push(marker.animate(outgoing, timing));
   });
   if (config) {
-    svg.querySelectorAll<SVGPolygonElement>("[data-painted-section]").forEach(tile => {
+    if (selected) svg.querySelectorAll("[data-map-branch]").forEach(branch => {
+      if (branch !== selected) fades.push(branch.animate(outgoing, timing));
+    });
+    (selected || svg).querySelectorAll<SVGPolygonElement>("[data-painted-section]").forEach(tile => {
       const [branch, ...path] = tile.dataset.paintedSection!.split("-");
       const section = path.pop() as HexSection | undefined;
       const node = path.reduce<HexagonConfig | undefined>((parent, key) => parent?.config?.[key], config);
@@ -112,10 +120,15 @@ export function animateHexZoom(hexagon: SVGPolygonElement | null, reverse: boole
     });
   }
   if (config) prepareControls(scene, config, flight, timing);
-  const clean = () => { fades.forEach(fade => fade.cancel()); layer?.remove(); };
+  const clean = () => {
+    delete scene.dataset.hexZoomIn;
+    fades.forEach(fade => fade.cancel());
+    layer?.remove();
+  };
   flight.oncancel = clean;
   scene.dispatchEvent(new CustomEvent<SkyFlight>("sky-flight", { detail: { animation: flight, timing } }));
   flight.onfinish = () => {
+    delete scene.dataset.hexZoomIn;
     if (reverse) clean();
     delete svg.dataset.navTransition;
     if (scene.isConnected) onFinish?.();

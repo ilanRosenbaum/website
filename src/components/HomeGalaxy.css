@@ -1,3 +1,7 @@
+/* A forward hex flight magnifies a region already inside the viewport.
+  Don't clip the wider sky on Back or when panning between systems. */
+[data-hex-scene][data-hex-zoom-in] { contain: paint; }
+
 .home-galaxy {
   position: absolute;
   inset: 0;

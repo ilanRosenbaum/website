@@ -245,6 +245,7 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig; skyView?: SkyView; ga
     // Use memoized size calculation
     const hexagonWidth = geometry.getSize(width, height);
     let hexagonCounter = 1;
+    const branches = new Map<number, SVGGElement>();
 
     function drawHexagon(
       x: number,
@@ -269,8 +270,11 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig; skyView?: SkyView; ga
         hexagonCounter++;
         return;
       }
-      const groupClass = `hexagon-group-${level < 4 ? currentHexagonId : (hexIdOverride ?? 0)}`;
-      const group = svg.append("g").attr("class", groupClass);
+      if (level === 3 && isMainHexagon) {
+        branches.set(currentHexagonId, svg.append("g").attr("data-map-branch", section).node()!);
+      }
+      const branch = branches.get(level < 4 ? currentHexagonId : (hexIdOverride ?? 0));
+      const group = branch ? d3.select(branch).append("g") : svg.append("g");
 
       // Use memoized offsets for sub-hexagons
       const offsets = geometry.getSubHexOffsets(size);
@@ -399,67 +403,43 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig; skyView?: SkyView; ga
     const centerY = height / 2;
     drawHexagon(centerX, centerY, hexagonWidth / 2, maxTargetLevel, "center", config, true);
 
-    const handleMouseMove = throttle((event: MouseEvent) => {
-      const svgElement = svgRef.current;
+    const handleMouseMove = (event: MouseEvent) => {
+      const svgElement = svg.node();
       if (!svgElement || svgElement.dataset.navTransition === "running" || svgElement.closest(".home-galaxy.in-flight")) return;
-
-      const svgRect = svgElement.getBoundingClientRect();
-      const mouseX = event.clientX - svgRect.left;
-      const mouseY = event.clientY - svgRect.top;
-
-      for (let i = 1; i < 7; i++) {
-        const respectTo = d3.select(`#hexagon-${i}`).node() as SVGGElement;
-        if (!respectTo) continue;
-
-        const hexagonGroup = d3.selectAll(`.hexagon-group-${i}`);
-        const bbox = respectTo.getBoundingClientRect();
-
-        const cX = bbox.left - svgRect.left + bbox.width / 2;
-        const cY = bbox.top - svgRect.top + bbox.height / 2;
-        const hexSize = bbox.width / 2;
-
-        // Use point in polygon check for hexagon shape
-        const dx = mouseX - cX;
-        const dy = mouseY - cY;
-        const distance = Math.sqrt(dx * dx + dy * dy);
-        const bufferZone = hexSize * 1.1; // 10% buffer zone
-
-        let targetScale: number;
-        if (distance <= hexSize) {
-          targetScale = 0.9; // Inside hexagon
-        } else if (distance <= bufferZone) {
-          return; // In buffer zone, do nothing
-        } else {
-          targetScale = 1; // Outside hexagon
-        }
-
-        if (isTransitioningRef.current) {
-          targetScale = 1;
-        }
-
-        const currentScale = d3.select(respectTo).attr("data-scale");
+      const matrix = svgElement.getScreenCTM();
+      if (!matrix) return;
+      // Test the resting polygon, not the shrinking branch's screen bounds.
+      const point = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
+      for (const [id, branch] of Array.from(branches)) {
+        const respectTo = branch.querySelector<SVGPolygonElement>(`#hexagon-${id}`)!;
+        const targetScale = !isTransitioningRef.current && respectTo.isPointInFill(point) ? 0.9 : 1;
+        const currentScale = respectTo.dataset.scale || "1";
         if (currentScale !== targetScale.toString()) {
-          hexagonGroup.transition("hover").duration(200).ease(d3.easeCubicInOut)
+          const bbox = respectTo.getBBox();
+          const cX = bbox.x + bbox.width / 2, cY = bbox.y + bbox.height / 2;
+          d3.select(branch).transition("hover").duration(200).ease(d3.easeCubicInOut)
             .attr("transform", `translate(${cX}, ${cY}) scale(${targetScale}) translate(${-cX}, ${-cY})`);
           d3.select(respectTo).attr("data-scale", targetScale);
         }
       }
-    }, 200);
+    };
 
     // Capture before the tile's D3 click handler measures or starts a flight.
     // Interrupt even scheduled hover tweens: clearing the attribute alone lets
     // the next animation frame put the shrink transform right back.
     const resetHover = () => {
-      svg.selectAll("g").interrupt("hover").attr("transform", null);
+      svg.selectAll("[data-map-branch]").interrupt("hover").attr("transform", null);
       svg.selectAll("polygon[id^='hexagon-']").attr("data-scale", "1");
     };
     const scene = svg.node()?.closest("[data-hex-scene]");
     scene?.addEventListener("click", resetHover, true);
     window.addEventListener("mousemove", handleMouseMove);
+    document.documentElement.addEventListener("mouseleave", resetHover);
 
     return () => {
       scene?.removeEventListener("click", resetHover, true);
       window.removeEventListener("mousemove", handleMouseMove);
+      document.documentElement.removeEventListener("mouseleave", resetHover);
     };
   }, [config, geometry, dimensions, galaxySystem]);
 
