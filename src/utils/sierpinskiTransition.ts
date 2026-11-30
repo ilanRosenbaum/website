@@ -3,14 +3,15 @@ import { flightLabels } from "./mapLabels";
 import type { HexagonConfig, HexSection } from "../components/SierpinskiHexagon";
 
 export const HEX_ZOOM = 3;
-export type SkyFlight = { animation: Animation; timing: KeyframeAnimationOptions };
+export type SkyFlight = { animation: Animation; timing: KeyframeAnimationOptions; pullbackCenter?: { x: number; y: number } };
 const TRANSITION_DURATION_MS = 2200;
 
 export const motionEnabled = () => !getFastMode() && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 export function changingControls(scene: Element, other?: HexagonConfig) {
   return Array.from(scene.closest(".hex-viewport")?.querySelectorAll<HTMLElement>("[data-map-control]") || [])
-    .filter(el => el.dataset.mapControl === "back" ? !other?.backButton.exists : !other?.confusedButton);
+    .filter(el => el.dataset.mapControl === "back" ? !other?.backButton.exists :
+      !other?.confusedButton || el.dataset.controlSlot !== (other.backButton.exists ? "2" : "1"));
 }
 
 const outgoing = [{ opacity: 1 }, { opacity: 0, offset: .35 }, { opacity: 0 }];
@@ -25,7 +26,7 @@ export function fadeGalaxy(source: Element[], incoming: SVGGElement, timing: Key
   return [...source.map(el => el.animate(outgoing, timing)), incoming.animate(arriving, timing)];
 }
 
-function fadeHex(source: SVGTextElement[], incoming: SVGGElement, timing: KeyframeAnimationOptions, controls: Element[]) {
+function fadeHex(source: SVGTextElement[], incoming: SVGGElement, timing: KeyframeAnimationOptions, controls: HTMLElement[], destinationHasBack: boolean) {
   const remaining = new Set(source);
   const animations: Animation[] = [];
   for (const text of Array.from(incoming.querySelectorAll("text"))) {
@@ -50,7 +51,11 @@ function fadeHex(source: SVGTextElement[], incoming: SVGGElement, timing: Keyfra
     animations.push(old.animate([{ opacity: 0 }, { opacity: 0 }], { ...timing, fill: "both" }),
       text.animate(sizes, timing));
   }
-  for (const el of [...Array.from(remaining), ...controls]) animations.push(el.animate(outgoing, timing));
+  for (const el of Array.from(remaining)) animations.push(el.animate(outgoing, timing));
+  for (const el of controls) {
+    const replacedByBack = destinationHasBack && el.dataset.controlSlot === "1" && el.dataset.mapControl === "help";
+    animations.push(el.animate(replacedByBack ? arriving.map(k => ({ ...k, opacity: 1 - k.opacity })) : outgoing, timing));
+  }
   return animations;
 }
 
@@ -88,7 +93,6 @@ export function animateHexZoom(hexagon: SVGPolygonElement | null, reverse: boole
   // One camera for the hexes and both star layers; controls stay outside it.
   const timing: KeyframeAnimationOptions = { duration: TRANSITION_DURATION_MS, easing: "ease-in-out",
     direction: reverse ? "reverse" : "normal", fill: reverse ? "backwards" : "forwards" };
-  if (!reverse) scene.dataset.hexZoomIn = "";
   const flight = scene.animate([
     { transform: "translate(0, 0) scale(1)" },
     { transform: `translate(${dx * HEX_ZOOM}px, ${dy * HEX_ZOOM}px) scale(${HEX_ZOOM})` }
@@ -101,7 +105,7 @@ export function animateHexZoom(hexagon: SVGPolygonElement | null, reverse: boole
   });
   const layer = config && flightLabels(svg, config, target.x + target.width / 2,
     target.y + target.height / 2, 1 / HEX_ZOOM, hexagon.dataset.hexPath);
-  const fades = layer ? fadeHex(source, layer, timing, changingControls(scene, config)) : [];
+  const fades = layer && config ? fadeHex(source, layer, timing, changingControls(scene, config), config.backButton.exists) : [];
   // Remote systems sit outside the map SVG. Fade the entire marker (tiles,
   // arrow and title) on the same timeline; hidden scenery stays untouched.
   scene.querySelectorAll("a.galaxy-system").forEach(marker => {
@@ -121,14 +125,13 @@ export function animateHexZoom(hexagon: SVGPolygonElement | null, reverse: boole
   }
   if (config) prepareControls(scene, config, flight, timing);
   const clean = () => {
-    delete scene.dataset.hexZoomIn;
     fades.forEach(fade => fade.cancel());
     layer?.remove();
   };
   flight.oncancel = clean;
-  scene.dispatchEvent(new CustomEvent<SkyFlight>("sky-flight", { detail: { animation: flight, timing } }));
+  scene.dispatchEvent(new CustomEvent<SkyFlight>("sky-flight", { detail: { animation: flight, timing,
+    pullbackCenter: reverse ? { x: center.x - frame.left, y: center.y - frame.top } : undefined } }));
   flight.onfinish = () => {
-    delete scene.dataset.hexZoomIn;
     if (reverse) clean();
     delete svg.dataset.navTransition;
     if (scene.isConnected) onFinish?.();

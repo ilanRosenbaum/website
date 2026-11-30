@@ -42,6 +42,8 @@ function vectorPatch(seed: number, x: number, y: number, density: number) {
   return paths;
 }
 const tiles = new Map<number, HTMLCanvasElement>();
+// Only bridge the unmount/mount of one navigation commit, not later visits.
+let previousDetail: { view: SkyView; canvases: HTMLCanvasElement[] } | undefined;
 function starTile(band: number, near: boolean) {
   const seed = (band % 4) * 11 + (near ? 101 : 2);
   const cached = tiles.get(seed);
@@ -142,7 +144,23 @@ export default function GalaxySky({ view, places }: { view: SkyView; places: Gal
     // The parent carries the camera transform. Only band opacity changes during
     // flight, with breakpoints on the same timeline as its interpolated scale.
     function fade(event: Event) {
-      const { animation, timing } = (event as CustomEvent<SkyFlight>).detail;
+      const { animation, timing, pullbackCenter } = (event as CustomEvent<SkyFlight>).detail;
+      const detail = previousDetail;
+      if (pullbackCenter && detail?.view.system === view.system && detail.view.zoom === view.zoom * HEX_ZOOM) {
+        previousDetail = undefined;
+        // Start with the pixels the visitor was looking at, anchored inside
+        // the selected hex. The parent sky keeps its normal per-band fades.
+        const layer = document.createElement("div");
+        layer.setAttribute("aria-hidden", "true");
+        layer.style.cssText = `position:absolute;pointer-events:none;width:100%;height:100%;left:${pullbackCenter.x}px;top:${pullbackCenter.y}px;transform:translate(-50%,-50%) scale(${1 / HEX_ZOOM})`;
+        layer.append(...detail.canvases);
+        sky.after(layer);
+        const blend = [{ opacity: 1 }, { offset: .55, opacity: 1 }, { opacity: 0 }];
+        const incoming = sky.animate(blend, timing);
+        const outgoing = layer.animate(blend.map(k => ({ ...k, opacity: 1 - k.opacity })), timing);
+        const release = () => { layer.remove(); incoming.cancel(); outgoing.cancel(); };
+        animation.finished.then(release, release);
+      }
       for (const { canvas, ratio } of bands) {
         const offsets = [0, ...[1 / 9, 1 / 9 + 1 / 2.4, maxRatio / 2, maxRatio]
           .map(r => (r / ratio - 1) / (HEX_ZOOM - 1)).filter(t => t > 0 && t < 1).sort((a, b) => a - b), 1];
@@ -154,7 +172,15 @@ export default function GalaxySky({ view, places }: { view: SkyView; places: Gal
     const resize = new ResizeObserver(paint);
     resize.observe(sky);
     paint();
-    return () => { resize.disconnect(); scene.removeEventListener("sky-flight", fade); sky.replaceChildren(); };
+    return () => {
+      resize.disconnect(); scene.removeEventListener("sky-flight", fade);
+      if (view.zoom > 1) {
+        const detail = { view, canvases: bands.map(b => b.canvas) };
+        previousDetail = detail;
+        queueMicrotask(() => { if (previousDetail === detail) previousDetail = undefined; });
+      }
+      sky.replaceChildren();
+    };
   }, [view, dx, dy, place, spanX, spanY]);
   return <div ref={ref} className="galaxy-sky" aria-hidden="true" style={{
     left: `${100 * Math.min(0, dx)}%`, top: `${100 * Math.min(0, dy)}%`,

@@ -499,19 +499,22 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig; skyView?: SkyView; ga
     <div className="hex-viewport h-screen w-screen bg-black/90 fixed overflow-hidden">
       <React.Fragment key={`controls:${location.pathname}`}>
       <FastModeToggle />
-      <div className="absolute pt-8 pl-8 z-10 flex flex-col">
+      <div className="absolute pt-8 pl-8 z-10 grid">
         {(config.backButton.exists || preview?.backButton.exists) && (
-          <div data-map-control="back" data-flight-control={!config.backButton.exists}><BackButton textColor={(config.backButton.exists ? config : preview)?.textColor || COLORS.BACK_BUTTON_TEXT} color={(config.backButton.exists ? config : preview)?.styles.default.fill || COLORS.BACK_BUTTON_PURPLE} to={effectiveBackTo} /></div>
+          <div data-map-control="back" data-control-slot="1" style={{ gridArea: "1 / 1" }} data-flight-control={!config.backButton.exists}><BackButton textColor={(config.backButton.exists ? config : preview)?.textColor || COLORS.BACK_BUTTON_TEXT} color={(config.backButton.exists ? config : preview)?.styles.default.fill || COLORS.BACK_BUTTON_PURPLE} to={effectiveBackTo} /></div>
         )}
-        {(config.confusedButton || preview?.confusedButton) && (
-          <div data-map-control="help" data-flight-control={!config.confusedButton} className="map-help relative" style={{ marginTop: "calc(max(8vw, 8vh) * -0.134)" }}>
+        {([1, 2] as const).map(slot => {
+          const hasHelp = (map?: HexagonConfig) => map?.confusedButton && (map.backButton.exists ? 2 : 1) === slot;
+          const owner = hasHelp(config) ? config : hasHelp(preview) ? preview : undefined;
+          if (!owner) return null;
+          return <div key={slot} data-map-control="help" data-control-slot={slot} data-flight-control={owner !== config} className="map-help relative" style={{ gridArea: `${slot} / 1`, marginTop: slot === 2 ? "calc(max(8vw, 8vh) * -0.134)" : 0 }}>
             {/* Black border hexagon behind, offset up slightly to create top-edge border */}
             <div
               className="absolute"
               style={{
                 width: "max(8vw, 8vh)",
                 height: "max(8vw, 8vh)",
-                top: "-1px",
+                top: slot === 2 ? "-1px" : 0,
                 backgroundColor: "black",
                 clipPath:
                   "polygon(25% 6.7%, 75% 6.7%, 100% 50%, 75% 93.3%, 25% 93.3%, 0% 50%)",
@@ -519,7 +522,7 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig; skyView?: SkyView; ga
             />
             <div
               onClick={() => {
-                const link = config.confusedButton?.link;
+                const link = owner.confusedButton?.link;
                 if (!link) return;
                 if (link.startsWith("http://") || link.startsWith("https://")) {
                   window.open(link, "_blank", "noopener,noreferrer");
@@ -542,7 +545,7 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig; skyView?: SkyView; ga
               <p
                 className="absolute inset-0 flex items-center justify-center text-center"
                 style={{
-                  color: (config.confusedButton ? config : preview)?.textColor || COLORS.BACK_BUTTON_TEXT,
+                  color: owner.textColor || COLORS.BACK_BUTTON_TEXT,
                   fontFamily: "Courier new, monospace",
                   fontSize: "max(0.7vw, 0.7vh)",
                   fontWeight: "500",
@@ -553,8 +556,8 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig; skyView?: SkyView; ga
                 Confused?<br />Click me.
               </p>
             </div>
-          </div>
-        )}
+          </div>;
+        })}
       </div>
       </React.Fragment>
       <div key={location.pathname} data-hex-scene className="absolute inset-0">
