@@ -401,7 +401,7 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig; skyView?: SkyView; ga
 
     const handleMouseMove = throttle((event: MouseEvent) => {
       const svgElement = svgRef.current;
-      if (!svgElement || svgElement.dataset.navTransition === "running") return;
+      if (!svgElement || svgElement.dataset.navTransition === "running" || svgElement.closest(".home-galaxy.in-flight")) return;
 
       const svgRect = svgElement.getBoundingClientRect();
       const mouseX = event.clientX - svgRect.left;

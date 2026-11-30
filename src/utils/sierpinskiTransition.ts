@@ -97,6 +97,11 @@ export function animateHexZoom(hexagon: SVGPolygonElement | null, reverse: boole
   const layer = config && flightLabels(svg, config, target.x + target.width / 2,
     target.y + target.height / 2, 1 / HEX_ZOOM, hexagon.dataset.hexPath);
   const fades = layer ? fadeHex(source, layer, timing, changingControls(scene, config)) : [];
+  // Remote systems sit outside the map SVG. Fade the entire marker (tiles,
+  // arrow and title) on the same timeline; hidden scenery stays untouched.
+  scene.querySelectorAll("a.galaxy-system").forEach(marker => {
+    fades.push(marker.animate(outgoing, timing));
+  });
   if (config) {
     svg.querySelectorAll<SVGPolygonElement>("[data-painted-section]").forEach(tile => {
       const [branch, ...path] = tile.dataset.paintedSection!.split("-");
