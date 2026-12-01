@@ -52,6 +52,13 @@
 }
 .galaxy-system:focus-visible { outline: 1px dashed currentColor; outline-offset: 3px; }
 .home-galaxy.in-flight { pointer-events: none; }
+/* A tile zoom only magnifies pixels inside the starting viewport (also
+   true in reverse). Clip before scaling so offscreen stars and filtered
+   SVG scenery don't enlarge the camera layer. Leave galaxy pans unclipped. */
+[data-hex-scene]:has([data-nav-transition="running"]) {
+  overflow: hidden;
+  will-change: transform;
+}
 .hex-viewport:has(.home-galaxy.in-flight, [data-nav-transition="running"]) > :not([data-hex-scene]) { pointer-events: none; }
 .in-flight .system-callout { opacity: 0; }
 .flight-target .system-core { overflow: visible; }
