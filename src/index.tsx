@@ -29,6 +29,7 @@ import GlazeRecipe from "./pages/trades/glazes/Recipe";
 // Blog
 import Blog from "./pages/writing/Blog";
 import Research from "./pages/writing/Research";
+import Reviews from "./pages/writing/Reviews";
 import TiledPlane from "./components/TiledPlane";
 // import SierpinskiExport from "./pages/SierpinskiExport";
 
@@ -48,6 +49,7 @@ root.render(
 
         <Route path="/writing/blog" element={<Blog />} />
         <Route path="/writing/blog/:articleId" element={<Blog />} />
+        <Route path="/writing/reviews/:articleId?" element={<Reviews />} />
 
         <Route path="/writing" element={<SierpinskiPage pageId="writing" />} />
 

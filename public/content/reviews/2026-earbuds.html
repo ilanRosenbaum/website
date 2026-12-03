@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>2026 Earbuds: Best of the Best</title>
+  <style>
+    :root { color-scheme: dark; --purple: #603b61; --ink: #ffebcd; --paper: #1e1e1e; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font-family: ui-monospace, monospace; }
+    article { position: relative; max-width: 52rem; margin: auto; padding: clamp(1.25rem, 4vw, 3rem) 3.5rem; }
+    article::before, article::after {
+      content: ''; position: absolute; top: clamp(1.25rem, 4vw, 3rem); bottom: 1.5rem;
+      width: 38px; pointer-events: none;
+      background: top center repeat-y url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='38' height='19' viewBox='0 0 38 19'%3E%3Cpath d='M.75 0 6 9.5h10.5L22 0 M.75 19 6 9.5 M16.5 9.5 22 19 M22 0h10.5l4.75 9.5-4.75 9.5H22' fill='none' stroke='%23603b61' stroke-width='1.5'/%3E%3C/svg%3E");
+    }
+    article::before { left: 0; }
+    article::after { right: 0; }
+    @media (max-width: 820px) {
+      article { padding-inline: 2rem; }
+      article::before, article::after {
+        width: 22px;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='17.32' viewBox='0 0 22 17.32'%3E%3Cpath d='M6 0h10l5 8.66-5 8.66H6L1 8.66Z' fill='none' stroke='%23603b61' stroke-width='1.5'/%3E%3C/svg%3E");
+      }
+    }
+    header { border-bottom: 1px solid var(--purple); padding-bottom: 1rem; }
+    header p { margin: 0 0 .65rem; font-size: .75rem; letter-spacing: .16em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(1.45rem, 4vw, 2.5rem); line-height: 1.15; }
+    .disclosure { margin: .9rem 0 3rem; padding-left: .75rem; border-left: 3px solid #5a4f42; color: #a69980; font: italic 13px/1.5 Georgia, 'Times New Roman', serif; }
+    .disclosure p { margin: 0; }
+    .disclosure p + p { margin-top: .75em; }
+    .disclosure a, .article-conclusion a { color: var(--ink); }
+    .group-photo { display: block; width: 100%; height: auto; aspect-ratio: auto 1400 / 1054; margin-top: 1rem; }
+    .tiers { width: 100%; margin: 1.5rem 0; padding: 0; list-style: none; border: 1px solid #625663; }
+    .tiers > .tier {
+      display: grid; grid-template-columns: min(36%, 7.5rem) minmax(0, 1fr);
+      min-height: 3.5rem; background: #171518;
+    }
+    .tier + .tier { border-top: 1px solid #625663; }
+    .tier[data-tier='Perfect'] { --tier-color: #ff8585; }
+    .tier[data-tier='Great'] { --tier-color: #ffb56e; }
+    .tier[data-tier='Acceptable'] { --tier-color: #ffe580; }
+    .tier[data-tier='Bad'] { --tier-color: #92db91; }
+    .tier-label {
+      display: grid; place-items: center; padding: .5rem .25rem; text-align: center;
+      overflow-wrap: anywhere; font-size: clamp(.8rem, 2.4vw, 1rem); color: #201820; background: var(--tier-color, #ccc);
+    }
+    .tier-products { display: flex; flex-wrap: wrap; align-items: flex-start; gap: .5rem; padding: .5rem; }
+    .tier-products figure { width: min(100%, clamp(4rem, 14vw, 5.5rem)); margin: 0; }
+    .tier-products img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: .25rem; }
+    .tier-products figcaption { margin-top: .25rem; text-align: center; font-size: .8125rem; line-height: 1.35; overflow-wrap: normal; }
+    #overall-ranking figcaption { container-type: inline-size; }
+    #overall-ranking figcaption span { white-space: nowrap; font-size: min(.8125rem, calc(160cqi / var(--longest-word))); }
+    #overall-ranking .tiers { display: grid; grid-auto-rows: 1fr; isolation: isolate; overflow: hidden; }
+    #overall-ranking .tier { position: relative; }
+    #overall-ranking .tier-products { position: relative; align-content: center; }
+    #overall-ranking figure { position: relative; }
+    #overall-ranking [data-tier='Acceptable'] .tier-products {
+      --tile: clamp(4rem, 14vw, 5.5rem);
+      display: grid; align-content: stretch; align-items: center;
+      /* Two empty slots between Bose and JBL; collapse that space first on phones. */
+      grid-template-columns: min(40%, var(--tile)) minmax(0, calc(2 * var(--tile) + .5rem)) min(40%, var(--tile));
+      padding-block: 0; padding-right: calc(.5rem + .3 * var(--tile));
+    }
+    #overall-ranking [data-tier='Acceptable'] figure { width: 100%; padding-block: .5rem; }
+    #overall-ranking .jbl-tile { grid-column: 3; align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
+    #overall-ranking .jbl-tile > img { aspect-ratio: auto; height: auto; object-fit: contain; }
+    #overall-ranking .jbl-tile figcaption { text-shadow: 0 1px 2px black, 0 2px 4px black; }
+    #overall-ranking figure > img, #overall-ranking figcaption { position: relative; z-index: 2; }
+    .tier-cover {
+      position: absolute; grid-column: 2 / 3; inset: 0; z-index: 3; width: 100%; border: 0; cursor: pointer;
+      background: rgb(78 78 78 / 94%); backdrop-filter: grayscale(1) blur(14px);
+      color: white; font: bold .9rem/1.4 ui-monospace, monospace;
+    }
+    .tier-cover:hover { background-color: rgb(89 89 89 / 94%); }
+    .tier-cover:focus-visible { outline: 2px solid white; outline-offset: -4px; }
+    .jbl-aura { position: absolute; inset: -30% -30% -60%; z-index: 1; pointer-events: none; }
+    .jbl-aura .jbl-echo { position: absolute; left: 50%; width: 62.5%; height: auto; aspect-ratio: auto; object-fit: contain;
+      top: var(--level); transform: translate(calc(-50% + var(--shift-x)), calc(-1 * var(--level))); opacity: var(--alpha);
+    }
+    /* The aura spans 30 + 100 + 60 percent of a row. Mask each band independently. */
+    .jbl-aura {
+      mask-image: linear-gradient(to bottom,
+        var(--great-band, transparent) 0 calc(100% * 30 / 190),
+        var(--acceptable-band, transparent) calc(100% * 30 / 190) calc(100% * 130 / 190),
+        var(--bad-band, transparent) calc(100% * 130 / 190) 100%);
+    }
+    #overall-ranking .tiers:has([data-tier='Great'] .tier-products:not([aria-hidden])) { --great-band: black; }
+    #overall-ranking .tiers:has([data-tier='Acceptable'] .tier-products:not([aria-hidden])) { --acceptable-band: black; }
+    #overall-ranking .tiers:has([data-tier='Bad'] .tier-products:not([aria-hidden])) { --bad-band: black; }
+    .awards-show { margin-top: 3rem; }
+    #awards-key { display: grid; grid-template-columns: auto auto; justify-content: start; gap: .35rem 1rem; font-size: .85rem; }
+    #awards-key dd { margin: 0; font-weight: bold; }
+    #category-awards { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: 1fr; column-gap: 1.25rem; }
+    @media (min-width: 640px) {
+      #category-awards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .category-award { display: grid; grid-template-rows: auto 1fr; margin-block: 1.5rem; }
+    .category-award h3 { margin: 0 0 .5rem; font-size: 1.1rem; }
+    .category-award .tiers { display: grid; grid-auto-rows: 1fr; margin: 0; }
+    .category-award .tier { grid-template-columns: min(30%, 6rem) minmax(0, 1fr); min-height: 0; }
+    .category-award .tier-label { container-type: inline-size; white-space: nowrap; }
+    /* Allow ten monospace characters (Acceptable) inside the label's padding. */
+    .category-award .tier-label > span { font-size: min(.8125rem, 16cqi); }
+    .category-award .tier-products {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 3.75rem));
+      gap: .25rem; padding: .25rem; align-content: center;
+    }
+    .category-award figure { width: 100%; container-type: inline-size; }
+    .category-award figcaption {
+      margin-top: .125rem; line-height: 1.15; overflow-wrap: normal; word-break: normal;
+      text-wrap: balance; font-size: min(.75rem, calc(160cqi / var(--line-chars)));
+    }
+    .criteria { margin-top: 3rem; }
+    .review-text { margin: 2rem 0 0; color: var(--ink); font: 16px/1.7 Georgia, 'Times New Roman', serif; }
+    .bud-review { margin-top: 3rem; }
+    .bud-review + .bud-review { margin-top: 1.5rem; }
+    .bud-review::before, .awards-show::before, .article-conclusion::before { content: ''; display: block; height: 8px; box-sizing: content-box; border-block: 2px solid var(--purple); margin-bottom: 1.5rem; }
+    .bud-review h2 { margin: 0 0 1rem; padding-bottom: .65rem; border-bottom: 2px dotted var(--purple); font-size: clamp(1.25rem, 3.2vw, 2rem); }
+    .bud-review h3 { margin: 1.5rem 0 .6rem; font-size: 1rem; }
+    .review-sheet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--purple); }
+    .sheet-column + .sheet-column { border-left: 1px solid var(--purple); }
+    .sheet-column h3 { margin: 0; padding: .7rem; border-bottom: 1px solid var(--purple); overflow-wrap: anywhere; }
+    .sheet-item { padding: .75rem; border-bottom: 1px solid #443245; }
+    .sheet-item:last-child { border-bottom: 0; }
+    .sheet-heading { display: flex; align-items: flex-start; gap: .45rem; font-size: .85rem; font-weight: bold; overflow-wrap: anywhere; }
+    .sheet-heading input { appearance: none; display: grid; place-content: center; margin: .05rem 0 0; flex: none; width: 1.1rem; height: 1.1rem; border: 1px solid var(--purple); border-radius: 3px; background: var(--ink); color: var(--purple); font: bold 1rem/1 system-ui, sans-serif; }
+    .sheet-heading input:checked::before { content: '✓'; }
+    .sheet-heading input:not(:checked):not(:indeterminate) {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m2 2 8 8m0-8-8 8' fill='none' stroke='%23603b61' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-position: center; background-size: 72% 72%; background-repeat: no-repeat;
+    }
+    .sheet-heading input:disabled { opacity: 1; }
+    .sheet-status { margin-left: auto; font-size: .7rem; font-weight: normal; color: #c9b9c9; }
+    .sheet-notes { min-height: 2.5rem; font: 15px/1.55 Georgia, 'Times New Roman', serif; }
+    .sheet-notes ul, .review-extra ul { margin: .5rem 0 0; padding-left: 1.2rem; }
+    .sheet-notes li, .review-extra li { margin-bottom: .5rem; }
+    .review-extra, .review-conclusion { font: 16px/1.7 Georgia, 'Times New Roman', serif; }
+    .review-conclusion h2 { margin-top: 1.5rem; font-size: clamp(1.125rem, calc(.5rem + 1.6vw), 1.5rem); font-weight: normal; }
+    .review-extra p, .review-conclusion p { margin: .5rem 0 0; }
+    .feature-sheet { margin: 1.5rem 0; border: 1px solid var(--purple); background: #29252a; }
+    .feature-sheet h3, .feature-sheet p, .feature-sheet li { margin: 0; padding: .75rem 1rem; }
+    .feature-sheet h3 { font-family: ui-monospace, monospace; text-align: center; }
+    .feature-sheet ul { list-style: none; margin: 0; padding: 0; }
+    .feature-sheet li { border-top: 1px solid #443245; }
+    .hell .shadow-dark { mask-image: none; }
+    .split-ink { display: inline-block; position: relative; isolation: isolate; text-shadow: 0 1px 2px black; }
+    .shadow-layer { position: absolute; inset: -1rem; padding: 1rem; z-index: -1; pointer-events: none; user-select: none; color: transparent; text-shadow: 0 0 2px var(--shade), 0 0 5px var(--shade), 0 0 10px var(--shade); }
+    .shadow-dark {
+      --shade: black;
+      text-shadow: 0 0 2px black, 0 0 4px black, 0 0 6px black, 0 0 9px black, 0 0 12px black, 0 0 16px black;
+      mask-image: linear-gradient(to right, black 40%, transparent 60%);
+    }
+    .shadow-light { --shade: white; opacity: .8; mask-image: linear-gradient(to right, transparent 40%, black 60%); }
+    @media (max-width: 430px) { .review-sheet { grid-template-columns: 1fr; } .sheet-column + .sheet-column { border-left: 0; border-top: 1px solid var(--purple); } }
+    .criteria h2 { margin: 0 0 1rem; padding-bottom: .65rem; border-bottom: 2px dotted var(--purple); font-size: clamp(1.25rem, 3.2vw, 2rem); }
+    .criteria table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+    .criteria th, .criteria td { padding: .45rem clamp(.35rem, 2vw, 1rem); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+    .criteria th { border-bottom: 1px solid var(--purple); font-size: clamp(.78rem, 2.4vw, 1.1rem); }
+    .criteria tr > :first-child { border-right: 1px solid var(--purple); }
+    .criterion { display: flex; align-items: flex-start; justify-content: space-between; gap: .3rem; font-size: clamp(.75rem, 2.3vw, 1rem); }
+    .criteria th .criterion { font-size: inherit; }
+    .criteria th .criterion-note { font-weight: normal; }
+    .criterion span { padding-block: .2rem; }
+    .criterion summary { display: grid; place-items: center; list-style: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; color: #dec2e8; cursor: pointer; }
+    .criterion summary::-webkit-details-marker { display: none; }
+    .criterion summary:is(:hover, :focus-visible), .criterion details[open] summary { background: var(--purple); color: var(--ink); }
+    .criterion-note { display: none; margin: .25rem 0 .4rem; padding: .5rem; background: #2a222d; border-radius: .25rem; font-size: .8rem; line-height: 1.45; }
+    .criterion:has(details[open], summary:focus-visible) + .criterion-note { display: block; }
+    @media (hover: hover) {
+      .criterion:has(summary:hover) + .criterion-note, .criterion-note:hover { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <article>
+    <header><p>Reviews / Audio</p><h1>2026 Earbuds: Best of the Best</h1>
+    </header>
+    <div class="disclosure">
+      <p>This article is entirely written and conceived of by me, a human, Ilan Rosenbaum. Generative LLMs were used to help create the visuals, but they were NOT used to help conceive of said visuals. They also were not used and did not in any way affect the ideas, criteria, or in any way the content of the below review.</p>
+      <p>Nobody gave me any of these earbuds for free nor paid me to do this, I just wanted to. There are no product links in this article, let alone affiliate links. I will not make a cent off it. If the below has provided value to you and you'd like to incentivize me to write more or just say thank you, please <a href="https://www.every.org/cleanaircatf/f/protect-the-planet" target="_blank" rel="noopener noreferrer">donate to the Clean Air Task Force</a>.</p>
+    </div>
+    <img class="group-photo" src="2026-earbuds/group.webp" width="1400" height="1054" alt="The JBL, Beats, Bose, and Sony charging cases together on a windowsill.">
+    <div id="overall-ranking"></div>
+    <section class="criteria" aria-labelledby="criteria-title">
+      <h2 id="criteria-title">Criteria</h2>
+      <table aria-labelledby="criteria-title">
+        <thead>
+          <tr>
+            <th scope="col" aria-label="Dealbreakers">
+              <div class="criterion"><span>Dealbreakers</span><details><summary aria-label="About dealbreakers" aria-details="dealbreaker-rule">ⓘ</summary></details></div>
+              <p class="criterion-note" id="dealbreaker-rule">True/false: if any are false, it’s a no for me.</p>
+            </th>
+            <th scope="col">Differentiators</th>
+          </tr>
+        </thead>
+        <tbody id="criteria-rows"></tbody>
+      </table>
+    </section>
+    <p class="review-text">The criteria above represent how I personally understand and represent the concept of good within earbuds, it is how I will grade the earbuds generally and they don't change over time much. The score needed for each tier does generally shift over time though. This is because a perfect earbud from a while ago may only be great today because of how much better ANC and Passthrough have gotten among other things. Perfect for me is the best earbud I can imagine a company feasibly making with today’s tech. Great is an earbud that nails all the important things, but messes up a couple of the differentiators. Acceptable is one that clears all my dealbreaker bars, but really struggles on differentiators. Bad is anything worse than that. Missing on a single dealbreaker would put you here. There are levels to bad, but for me, it doesn't really matter as anything bad is, well, bad.</p>
+    <p class="review-text">You'll notice I did not include price or battery, two things others care a lot about. I find the battery on all new earbuds in combination with the case battery to be more than good enough for me. Additionally, information on exact battery specs is easily accessible, if you care there are exact answers to that question. As to cost, buy used. They are all similar enough on price if you do that.</p>
+    <div id="individual-reviews"></div>
+    <section class="awards-show" aria-labelledby="awards-title">
+      <h1 id="awards-title">Awards Show</h1>
+      <h2 id="key-title">Key</h2>
+      <dl id="awards-key" aria-labelledby="key-title"></dl>
+      <div id="category-awards"></div>
+    </section>
+    <section class="article-conclusion" aria-labelledby="conclusion-title">
+      <h1 id="conclusion-title">Conclusion</h1>
+      <p class="review-text">Either I bought the wrong earbuds or the best of the best in the earbuds category simply isn't all that great. I wish the title didn't end up being so factious but it seems as though the best and brightest don't work in this product category. It's weird because noise processing is getting a whole let better year over year, so the hardware involved in these is clearly a priority as that's the hardest bit to improve. It's also a little frustrating because all the parts are there. Give me the XM6 case design, materials, and action sounds + the Bose earbuds + the Beats tactile buttons &amp; software. A man can dream.  I use earbuds most days of my life. I wish there were better options, but the Bose QC Ultras are solid enough that I am fine daily driving them. If you got this far, thank you. I wrote all these words by hand, and I appreciate you reading them with yours eyes. It's weird to be in this part of time where that is something to be grateful for but I am. If this article was worth at least a little something to you, so please toss even just a couple cents <a href="https://www.every.org/cleanaircatf/f/protect-the-planet" target="_blank" rel="noopener noreferrer">to the Clean Air Task Force</a>. I hope you have a nice rest of your day.</p>
+      <p>- Ilan Rosenbaum</p>
+    </section>
+  </article>
+  <script>
+    const dealbreakers = [
+      ['Fit', "Do they stay in my ears when I'm running, playing basketball, biking, and generally bopping around. Bonus points if I don't have to readjust in those higher movement environments."],
+      ['Noise Processing Off', 'ANC and Passthrough modes have gotten incredible in the past few years, but sometimes I want no noise passthrough. It is incredibly important to me that I can do this without looking at a screen.'],
+      ['Comfort', 'I should be able to wear them for long periods of time (2-4 hours) without them becoming uncomfortable.'],
+      ['Microphone', 'People hear me on the phone clearly and easily. Voice to text works well. There are minimal to no random loud artifacts or screeches.'],
+    ];
+    const differentiators = [
+      ['Usability', "The day to day usability of the product. Things like removing them from and putting them back in the case, does the case eject the earbuds if it's dropped, how easy are things like pairing, do they notify me they need to be charged in an effective way, are there connection issues, etc."],
+      ['Action usage', 'I prefer physical buttons to touch buttons. I prefer some sort of feedback when I press a button as opposed to nothing at all (so no sound is worse than a sound, and a sound is worse than a physical button with tactile feedback)'],
+      ['Customizability', 'For me, there is a "best" set of functionalities. 1 click play/pause, 2 click skip, 3 click go back a song, hold down swap ANC/Passthrough/Off, swipe up and down or use a rocker for sound control. If this is the default I will be happy. But I understand others will have different ideals. It should be easy to change what the buttons do, and you should have as many options as feasible for that. So this is rated on can I get to my ideal layout + could others get to their ideal layouts. Bonus points for letting me create custom sound modes for less or more passthrough or ANC.'],
+      ['ANC', 'I want it to block as much noise as possible without creating a background hum or making my head hurt.'],
+      ['Build quality', 'They should feel like they are high quality, good materials, and be able to survive falls. In general expensive things should be made of materials that justify the cost.'],
+      ['Sound quality', 'I am no audiophile, other people can differentiate good sound quality from bad much better than I can. But I do have sensory issues. This means harsh highs are a strict no for me. I do have preferences between headphones on sound quality and this section is where that is captured.'],
+      ['Passthrough Mode', 'A good passthrough mode to me is one that is not noticeable. I should hear what is around me without being conscious of the fact it is because of a microphone and speaker combination in my ears. The less obvious it is to me outside sounds are being processed the better.'],
+    ];
+    const criteriaRows = document.getElementById('criteria-rows');
+    for (let i = 0; i < Math.max(dealbreakers.length, differentiators.length); i++) {
+      const row = criteriaRows.insertRow();
+      [dealbreakers[i], differentiators[i]].forEach((criterion, column) => {
+        const cell = row.insertCell();
+        if (!criterion) return;
+        const [name, description] = criterion;
+        const label = document.createElement('div');
+        label.className = 'criterion';
+        label.innerHTML = '<span></span><details><summary>ⓘ</summary></details>';
+        label.querySelector('span').textContent = name;
+        const note = document.createElement('p');
+        note.className = 'criterion-note';
+        note.id = `criterion-${i}-${column}`;
+        note.textContent = description;
+        const info = label.querySelector('summary');
+        info.setAttribute('aria-label', `About ${name}`);
+        info.setAttribute('aria-details', note.id);
+        cell.append(label, note);
+      });
+    }
+
+    const products = { bose: 'Bose QuiteComfort Ultra (2nd Gen)', jbl: 'JBL Tour Pro 3', sony: 'Sony WF-1000XM6', beats: 'Beats Powerbeats Pro 2' };
+
+    // Unknown dealbreakers are indeterminate rather than being presented as failures.
+    const reviews = [
+      {
+        name: products.bose,
+        checks: { Fit: true, 'Noise Processing Off': true, Comfort: true, Microphone: true },
+        notes: {
+          Fit: ['The earbuds have wings, and you can configure wing sizes.', 'With the right tips/wings, they stay in my ears very well. Solid for hoops.'],
+          'Noise Processing Off': ['You can turn noise processing off.'],
+          Comfort: ["Generally quite comfortable, easy to forget I'm wearing them."],
+          Microphone: ['I got good feedback on how I sounded on the phone in various conditions including biking.'],
+          Usability: ["I don't know if nobody ever tested taking these out/putting them back in the case or if I'm an idiot but I get it wrong like 90% of the time. Taking them out/putting them back in the case is a bad experience every single time.", 'The earbuds have tips that make it hard for ear wax to get lodged in there.', 'The wing tips, while very customizable, can rotate on you needing regular readjustment. This is annoying.'],
+          'Action usage': ['Despicable. They make a noise when you turn them on or they connect. They make no noise or feedback of any kind on play/pause. Same on song skip. On changing noise mode it states in a robo voice the name of the mode. Sounds OK? See customizability for my full rant but I\'ll just say it loudly states "Outside" in my ear because when I swap to my custom ANC off mode...'],
+          ANC: ['ANC is great, best in class easily.'],
+          'Sound quality': ['Sound is nice. I like it.'],
+          'Passthrough Mode': ["This is the first passthrough mode I've ever actually wanted to use. It's quite nice. Somehow not off putting or obviously microphoney as they usually are."],
+          'Build quality': ["They feel cheap. 100% plastic and the plastic used isn't nice. I hate when a case, especially its hinges, feels cheap. AliExpress ass materials and design."],
+          Customizability: ["You can't really customize what the buttons do. I got lucky that what they do is what I think is best, but if you have a different preferred config, you can really only change one of the 5 possible actions. That is dumb. It's so easy to make it configurable.", 'The app is an embarrassment to the concept of software engineering, the product managers made so many, uh, decisions, that the word baffling does not do it justice. You can make your own custom noise processing setting, AMAZING, but you can only choose from a preset of names/icons, weird. The name you choose is VERBALLY STATED when you swap to it. So if the 7 listed names are not the purpose of your mode, get ready to hear an unrelated word every time you swap to it??? WHY. What?? I feel for the engineers that had to make this.'],
+        },
+        tier: 'Acceptable',
+        conclusion: 'These are in many ways great earbuds, but they miss hard in some really important areas. They could become great with a single software update, one I could write myself in less than a week if I had access to the source code. Watching them succeed on the hardest bits while stumbling on the easiest is very upsetting.',
+      },
+      {
+        name: products.jbl,
+        checks: { Fit: true, 'Noise Processing Off': true, Comfort: true, Microphone: true },
+        notes: {
+          Fit: ['Fit is good, they stayed solidly in my ears playing basketball.'],
+          'Noise Processing Off': ['You can turn off noise processing.'],
+          Microphone: ["Seemed solid in my testing but I didn't get the chance to test it in loud or adversarial environments."],
+          Usability: ['They are solid. No real notes.'],
+          'Action usage': ['Getting the buttons to respond is somewhat hard as the size of the sensor is much smaller than the size of the outer face of the bud.', 'It does give solid feedback when you succeed at pressing the button.', 'Remembering what is what is hard...see customizability. Makes using these suck.'],
+          Comfort: ['Comfortable'],
+          Customizability: ['Gesture control is limited to presets causing me to not be able to have my ideal button layout. The outcome for me is no volume control plus only being able to control the other stuff on one bud or the other which is inconvenient.', 'The button customization is borderline nonsense. I still don\'t understand why in God’s name companies allow me to pick from like 4 presets instead of simply letting me choose all the actions of the buttons. Such a strange decision.', 'This means no volume control. They do support volume control, I\'d just have to give up either noise mode control or playback control. Really really stupid.', "You can change the language of the prompts, that's nice."],
+          'Sound quality': ['The most in depth EQ settings I\'ve ever seen. I won\'t use it but still cool.'],
+          ANC: ['ANC has that weird ANC background fuzz noise that most other top of the line buds have figured out how to get rid of.', 'SilentNow (ANC with Bluetooth disconnected) is a fabulous feature, I have no idea why nobody else has done this.'],
+          'Build quality': ['Case and buds are solidly built, similar design to QC Pro 2 but they feel much nicer.'],
+          'Passthrough Mode': ["Ambient sound mode noticeably less clean than all the others. These are the sound processing noises I'm used to with earbuds passthrough mode. That is not a compliment."],
+        },
+        extras: [
+          { title: 'Purgatory', intro: 'No other review has ever had this section because no other earbuds have this many features that are so incredibly strange. Here is a list of features I will not use but I could see somebody else using maybe but also they are not really that helpful.', items: ['The earbuds case has a screen on it.', 'The screen on the earbuds case is insanely customizable.', 'You can have your own voice play to you at a customizable sound level during calls.', 'You can take one earbud out and use it as a microphone during a phone call.', 'Adaptive ANC and EQ based on uh, earbud fit??', 'Relax mode? A set of 5 outdoor noises you can overlay on top of each other in any pattern (like crickets + waves + fire crackling) and then turn on for between 0 minutes and 60. Why.', 'A setting in the app to switch when you go from silicone to foam ear tips.', 'TalkThru (TM of course) mode where it\'s like normal ambient mode, but uh, better for talking to people whereas ambient mode is like just for surrounding noise? I don\'t know.'] },
+          { title: 'Hell', items: ["I shouldn't get to edit my voice with some random ass algorithm to make it sound different. I especially shouldn't be able to edit the voice of the person who is on the phone with me without their consent with random ass algorithms. I shouldn't have to choose between Smart audio mode and smart video mode. What is that."] },
+          { paragraph: 'Such a strange strange set of buds. From the start, the packing and cables provided make me feel like I\'m in 2016. Every cable known to man, so much packaging, the pre-AI robotic voice. Almost nostalgic. The app too. The case is like retro futurism circa 2016 as well. Why is there a screen on my case?? I don\'t understand. These earbuds have so many features no other earbud I\'ve ever used has, audio vs video mode, SilentNow, screen on case with a lock screen with the time??, the ability to improve sound quality by plugging a cable from the case to the earbuds, editing your voice (like the microphone?), editing the incoming person’s voice??, the ability to take one earbud out and use it as a microphone so you don\'t have to talk as loud?, a super duper in depth eq modifier, and I think that\'s all?' },
+        ],
+        tier: "Schrödinger's Acceptable",
+        conclusion: "They pass all the required tests, they somehow manage to fail terribly anyways? The fact I have to remember which bud is the one for playback control and which is for audio processing mode is ridiculous. Some of the features they came up with are awesome. Many are awful. These buds are almost great, and bordering on awful. I could also use them regularly if I had to though I'd prefer others.",
+      },
+      {
+        name: products.beats,
+        checks: { Fit: true, 'Noise Processing Off': true, Comfort: false, Microphone: true },
+        notes: {
+          Fit: ['Fit is fantastic, I feel very secure that these will not go flying out of my ears under any circumstances.', 'They are terrible to wear with glasses.', 'The over ear hook can make them a bit of a pain to get on.'],
+          'Noise Processing Off': ['Easy to set up. Works exactly how I want it to.'],
+          Microphone: ["Seemed solid in my testing but I didn't get the chance to test it in loud or adversarial environments."],
+          Usability: ['Best in class. No issues whatsoever.'],
+          ANC: ['After not too long the ANC gave me a headache.'],
+          Comfort: ['Not the most comfortable earbuds in the world'],
+          'Action usage': ['Physical buttons with tactile feedback.', 'Again, best in class. Lovely to use.'],
+          Customizability: ['Default controls are my ideal controls AND you can customize everything, and I mean everything, in an incredibly easy and user friendly process within the app.', 'Again, best in class.'],
+          'Passthrough Mode': ["Solid but not great. It has that background hum that I'm used to passthrough modes having that reminds me the noises I'm hearing aren't the real ones. But, the audio that does get through sounds much better than most earbuds I've used. Solid but I wouldn't use passthrough with these if I could avoid it."],
+          'Sound quality': ['No custom EQ (not a big deal for me personally)'],
+          'Build quality': ['Materials all feel solid'],
+        },
+        tier: 'Bad',
+        conclusion: "In many respects these are my ideal headphones from a philosophical standpoint, but they are physically uncomfortable, give me a headache, don't work well with my glasses, and the passthrough mode isn't touching the best in class. Bonus points for heart rate tracking though. While I don't need the feature, it is pretty cool.",
+      },
+      {
+        name: products.sony,
+        checks: { Fit: true, 'Noise Processing Off': false, Comfort: false, Microphone: false },
+        notes: {
+          Comfort: ["The default ear tips are so uncomfortable I almost DQed these without ever properly trying them. I've really enjoyed foam tips before. I actually prefer them in many cases. I don't know how they made tips so insanely uncomfortable. It's like a hard plastic with holes in it.", "Once I swapped to properly fitting silicones I could get a good seal, but the only way to keep ’em in my ears is to seal them tight enough to give me a headache. There’s no wing of any kind. For me that means a headache or earbuds constantly falling out. They’re also pretty heavy."],
+          ANC: ['Incredibly good. The only pair comparable to the Bose.'],
+          Fit: ["Seems good. Doesn't always feel super secure, but they didn't fall out while I was doing reasonably intense basketball drills."],
+          'Passthrough Mode': ['No clear microphone feedback. Very usable. Not too frustrating.'],
+          'Noise Processing Off': ["No, and in the most disrespectful way possible. I can allow their AI to turn noise processing off when I get on a bus, when I'm standing, when I run, but not based on a button press when I want. I can do it in the app, or in my phone’s Bluetooth settings. I can choose which button swaps between ANC and ambient mode. But no, I can't make that button also rotate through off mode.", "I hate you Sony. So much. You clearly understand users want this. What the fuck. Bring back physical disks. Terrible company."],
+          Customizability: ["Incredibly frustrating. They make it seem like you can customize everything, and you can customize a lot. But the process is confusing, hard to use, and doesn't do lots of things I want it to. It also does things automatically based on your settings that you don't really have input on. In this day and age, this is unacceptable."],
+          'Action usage': ["Best you can do without real buttons. Each action makes its own noise, and the noises make sense for what I just did. I'd still prefer real buttons."],
+          'Build quality': ['The buds feel solid. I like the case.'],
+          Usability: ['If I touch one wrong while readjusting it, it makes a super loud squeal.', "The case didn't eject the buds when I dropped it."],
+          'Sound quality': ['They sound nice.'],
+          Microphone: ['People on the phone with me heard high pitched artifacts that made me harder to hear and the call less enjoyable.'],
+        },
+        tier: 'Bad',
+        conclusion: "Not letting me turn noise processing off with the button is unforgivable. And relying on a tight seal to hold the buds in assumes we all have similarly shaped ears. This makes them unusable for me. I will say the ANC and ambient mode are great, the case is the smallest and nicest of the bunch, and the battery life is monstrous. I respect that last bit, I just don't value it.",
+      },
+    ];
+    function appendItems(container, items) {
+      const list = document.createElement('ul');
+      items.forEach(item => {
+        const li = document.createElement('li');
+        li.textContent = typeof item === 'string' ? item : item.text;
+        if (typeof item !== 'string' && item.children) appendItems(li, item.children);
+        list.append(li);
+      });
+      container.append(list);
+    }
+    for (const review of reviews) {
+      const section = document.createElement('section');
+      section.className = 'bud-review';
+      const heading = document.createElement('h2');
+      heading.textContent = review.name;
+      section.append(heading);
+      const sheet = document.createElement('div');
+      sheet.className = 'review-sheet';
+      for (const [title, criteria, isDealbreaker] of [['Dealbreakers', dealbreakers, true], ['Differentiators', differentiators, false]]) {
+        const column = document.createElement('div');
+        column.className = 'sheet-column';
+        const columnHeading = document.createElement('h3');
+        columnHeading.textContent = title;
+        column.append(columnHeading);
+        criteria.forEach(([name]) => {
+          const item = document.createElement('div');
+          item.className = 'sheet-item';
+          const itemHeading = document.createElement('div');
+          itemHeading.className = 'sheet-heading';
+          if (isDealbreaker) {
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.disabled = true;
+            const value = review.checks?.[name];
+            checkbox.checked = value === true;
+            checkbox.indeterminate = value === undefined;
+            checkbox.setAttribute('aria-label', `${review.name}: ${name} — ${value === undefined ? 'not assessed' : value ? 'passes' : 'fails'}`);
+            itemHeading.append(checkbox);
+          }
+          const caption = document.createElement('span');
+          caption.textContent = name;
+          itemHeading.append(caption);
+          if (isDealbreaker && review.checks?.[name] === undefined) {
+            const status = document.createElement('span');
+            status.className = 'sheet-status';
+            status.textContent = 'Not assessed';
+            itemHeading.append(status);
+          }
+          item.append(itemHeading);
+          const notes = document.createElement('div');
+          notes.className = 'sheet-notes';
+          if (review.notes?.[name]) appendItems(notes, review.notes[name]);
+          item.append(notes);
+          column.append(item);
+        });
+        sheet.append(column);
+      }
+      section.append(sheet);
+      for (const extra of review.extras || []) {
+        const block = document.createElement('div');
+        block.className = 'review-extra';
+        if (extra.title) { const h = document.createElement('h3'); h.textContent = extra.title; block.append(h); }
+        if (extra.intro || extra.paragraph) { const p = document.createElement('p'); p.textContent = extra.intro || extra.paragraph; block.append(p); }
+        if (extra.items) appendItems(block, extra.items);
+        if (extra.title === 'Purgatory' || extra.title === 'Hell') {
+          block.classList.add('feature-sheet', extra.title.toLowerCase());
+          block.querySelectorAll('h3').forEach(cell => {
+            const ink = document.createElement('span');
+            ink.className = 'split-ink';
+            const words = cell.textContent;
+            ink.textContent = words;
+            for (const tone of extra.title === 'Hell' ? ['dark'] : ['dark', 'light']) {
+              const layer = document.createElement('span');
+              layer.className = `shadow-layer shadow-${tone}`;
+              layer.setAttribute('aria-hidden', 'true');
+              layer.textContent = words;
+              ink.append(layer);
+            }
+            cell.replaceChildren(ink);
+          });
+        }
+        section.append(block);
+      }
+      if (review.conclusion) {
+        const conclusion = document.createElement('div');
+        conclusion.className = 'review-conclusion';
+        const h = document.createElement('h2');
+        const tier = document.createElement('strong');
+        tier.textContent = review.tier;
+        h.append('Conclusion: ', tier);
+        const p = document.createElement('p'); p.textContent = review.conclusion;
+        conclusion.append(h, p);
+        section.append(conclusion);
+      }
+      document.getElementById('individual-reviews').append(section);
+    }
+
+    const awardNames = { sony: 'XM6', beats: 'Powerbeats Pro 2', jbl: 'Tour 3 Pro', bose: 'QC Ultra 2' };
+    for (const [id, shortName] of Object.entries(awardNames)) {
+      const model = document.createElement('dt');
+      model.textContent = products[id];
+      const value = document.createElement('dd');
+      value.textContent = shortName;
+      document.getElementById('awards-key').append(model, value);
+    }
+    function tierList(category, ranks) {
+      const chart = document.createElement('ol');
+      chart.className = 'tiers';
+      chart.setAttribute('aria-label', `${category} rankings`);
+      for (const tier of ['Perfect', 'Great', 'Acceptable', 'Bad']) {
+        const row = document.createElement('li');
+        row.className = 'tier';
+        row.dataset.tier = tier;
+        const label = document.createElement('strong');
+        label.className = 'tier-label';
+        const labelText = document.createElement('span');
+        labelText.textContent = tier;
+        label.append(labelText);
+        const tiles = document.createElement('div');
+        tiles.className = 'tier-products';
+        for (const id of ranks[tier] || []) {
+          const tile = document.createElement('figure');
+          const photo = document.createElement('img');
+          photo.src = `2026-earbuds/${id}.webp`;
+          photo.alt = ''; // The adjacent caption identifies this photo.
+          const caption = document.createElement('figcaption');
+          caption.textContent = category === 'Overall' ? products[id] : awardNames[id];
+          if (category === 'Overall') {
+            const words = products[id].split(' ');
+            caption.style.setProperty('--longest-word', Math.max(...words.map(word => word.length)));
+            caption.replaceChildren();
+            words.forEach((word, i) => {
+              const part = document.createElement('span');
+              part.textContent = word;
+              if (i) caption.append(' ');
+              caption.append(part);
+            });
+          } else {
+            // Find the narrowest two-line arrangement using only whole words.
+            const words = caption.textContent.split(' ');
+            const widths = words.map((_, i) => Math.max(words.slice(0, i).join(' ').length, words.slice(i).join(' ').length));
+            caption.style.setProperty('--line-chars', Math.min(...widths));
+          }
+          tile.append(photo, caption);
+          if (category === 'Overall' && id === 'jbl') {
+            tile.className = 'jbl-tile';
+            const aura = document.createElement('span');
+            aura.className = 'jbl-aura';
+            aura.setAttribute('aria-hidden', 'true');
+            for (const [level, offsets, alpha] of [
+              [100, [0], .16], [78, [-18, 0, 18], .28], [0, [0], .55],
+              [20, [-18, 18], .45], [50, [-30, 0, 30], .55],
+            ]) {
+              for (const offset of offsets) {
+                const echo = photo.cloneNode(false);
+                echo.className = 'jbl-echo';
+                echo.style.setProperty('--level', `${level}%`);
+                echo.style.setProperty('--shift-x', `${offset}%`);
+                echo.style.setProperty('--alpha', alpha);
+                aura.append(echo);
+              }
+            }
+            tile.prepend(aura);
+          }
+          tiles.append(tile);
+        }
+        row.append(label, tiles);
+        if (category === 'Overall') {
+          tiles.setAttribute('aria-hidden', 'true');
+          const cover = document.createElement('button');
+          cover.type = 'button';
+          cover.className = 'tier-cover';
+          cover.textContent = 'Reveal';
+          cover.setAttribute('aria-label', `Reveal ${tier} tier`);
+          cover.addEventListener('click', () => {
+            tiles.removeAttribute('aria-hidden');
+            row.tabIndex = -1;
+            row.setAttribute('aria-label', `${tier}: ${(ranks[tier] || []).map(id => products[id]).join(', ') || 'No earbuds'}`);
+            cover.remove();
+            row.focus({ preventScroll: true });
+          });
+          row.append(cover);
+        }
+        chart.append(row);
+      }
+      return chart;
+    }
+    document.getElementById('overall-ranking').append(tierList('Overall', {
+      Acceptable: ['bose', 'jbl'], Bad: ['sony', 'beats'],
+    }));
+    const categoryAwards = [
+      ['Fit', { Great: ['bose', 'jbl'], Bad: ['beats', 'sony'] }],
+      ['Noise Processing Off', { Perfect: ['beats'], Acceptable: ['jbl', 'bose'], Bad: ['sony'] }],
+      ['Comfort', { Perfect: ['bose'], Great: ['jbl'], Bad: ['sony', 'beats'] }],
+      ['Usability', { Perfect: ['beats', 'jbl'], Bad: ['bose', 'sony'] }],
+      ['Customizability', { Perfect: ['beats'], Acceptable: ['jbl'], Bad: ['sony', 'bose'] }],
+      ['Action usage', { Perfect: ['beats'], Great: ['sony'], Bad: ['bose', 'jbl'] }],
+      ['ANC', { Perfect: ['bose'], Great: ['sony', 'beats'], Acceptable: ['jbl'] }],
+      ['Build quality', { Great: ['sony', 'beats', 'jbl'], Bad: ['bose'] }],
+      ['Sound quality', { Great: ['sony', 'beats', 'jbl', 'bose'] }],
+      ['Microphone', { Great: ['sony', 'beats', 'jbl', 'bose'] }],
+      ['Passthrough Mode', { Perfect: ['bose'], Great: ['sony', 'beats'], Bad: ['jbl'] }],
+    ];
+    for (const [category, ranks] of categoryAwards) {
+      const heading = document.createElement('h3');
+      heading.textContent = category;
+      const award = document.createElement('section');
+      award.className = 'category-award';
+      award.append(heading, tierList(category, ranks));
+      document.getElementById('category-awards').append(award);
+    }
+  </script>
+</body>
+</html>

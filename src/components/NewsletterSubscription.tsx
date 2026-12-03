@@ -1,13 +1,14 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { get, ref, set } from "firebase/database";
+import { get, ref, update } from "firebase/database";
 import { realtimeDb } from "../firebase";
 
-type NewsletterTopic = "blog" | "research";
+type NewsletterTopic = "blog" | "research" | "reviews";
 
 interface NewsletterPreferences {
   email: string;
   blog: boolean;
   research: boolean;
+  reviews: boolean;
 }
 
 interface NewsletterSubscriptionProps {
@@ -53,6 +54,7 @@ const readPreferences = (): NewsletterPreferences | null => {
         email: parsed.email,
         blog: parsed.blog,
         research: parsed.research,
+        reviews: parsed.reviews === true,
       };
     }
   } catch {
@@ -89,16 +91,18 @@ const getEmailKey = (value: string): string => {
     .join("");
 };
 
-const readRemotePreferences = async (value: string): Promise<{ blog: boolean; research: boolean }> => {
+const readRemotePreferences = async (value: string): Promise<Record<NewsletterTopic, boolean>> => {
   const emailKey = getEmailKey(value);
-  const [blogSnapshot, researchSnapshot] = await Promise.all([
+  const [blogSnapshot, researchSnapshot, reviewsSnapshot] = await Promise.all([
     get(ref(realtimeDb, `/blog/${emailKey}`)),
     get(ref(realtimeDb, `/research/${emailKey}`)),
+    get(ref(realtimeDb, `/reviews/${emailKey}`)),
   ]);
 
   return {
     blog: isSubscribedValue(blogSnapshot.val()),
     research: isSubscribedValue(researchSnapshot.val()),
+    reviews: isSubscribedValue(reviewsSnapshot.val()),
   };
 };
 
@@ -111,10 +115,11 @@ const NewsletterSubscription: React.FC<NewsletterSubscriptionProps> = ({ current
   const [subscribedEmail, setSubscribedEmail] = useState<string>("");
   const [blogChecked, setBlogChecked] = useState<boolean>(false);
   const [researchChecked, setResearchChecked] = useState<boolean>(false);
+  const [reviewsChecked, setReviewsChecked] = useState<boolean>(false);
   const [isInitialSyncLoading, setIsInitialSyncLoading] = useState<boolean>(false);
   const [isLookupLoading, setIsLookupLoading] = useState<boolean>(false);
   const [isSubmitLoading, setIsSubmitLoading] = useState<boolean>(false);
-  const hasSelectedTopics = blogChecked || researchChecked;
+  const hasSelectedTopics = blogChecked || researchChecked || reviewsChecked;
   const isAnyLoading = isInitialSyncLoading || isLookupLoading || isSubmitLoading;
 
   const submitLabel = useMemo(() => {
@@ -147,19 +152,19 @@ const NewsletterSubscription: React.FC<NewsletterSubscriptionProps> = ({ current
       setIsInitialSyncLoading(true);
       try {
         const remote = await readRemotePreferences(preferences.email);
-        if (!remote.blog && !remote.research) {
+        if (!remote.blog && !remote.research && !remote.reviews) {
           clearPreferences();
           setIsSubscribed(false);
           setSubscribedEmail("");
           setBlogChecked(false);
           setResearchChecked(false);
+          setReviewsChecked(false);
           return;
         }
 
         const syncedPreferences: NewsletterPreferences = {
           email: preferences.email,
-          blog: remote.blog,
-          research: remote.research,
+          ...remote,
         };
 
         writePreferences(syncedPreferences);
@@ -167,6 +172,7 @@ const NewsletterSubscription: React.FC<NewsletterSubscriptionProps> = ({ current
         setSubscribedEmail(preferences.email);
         setBlogChecked(remote.blog);
         setResearchChecked(remote.research);
+        setReviewsChecked(remote.reviews);
       } catch {
         setError("Could not verify subscription status right now.");
       } finally {
@@ -187,11 +193,10 @@ const NewsletterSubscription: React.FC<NewsletterSubscriptionProps> = ({ current
     setIsLookupLoading(true);
     try {
       const remote = await readRemotePreferences(trimmedEmail);
-      if (remote.blog || remote.research) {
+      if (remote.blog || remote.research || remote.reviews) {
         const syncedPreferences: NewsletterPreferences = {
           email: trimmedEmail,
-          blog: remote.blog,
-          research: remote.research,
+          ...remote,
         };
 
         writePreferences(syncedPreferences);
@@ -199,6 +204,7 @@ const NewsletterSubscription: React.FC<NewsletterSubscriptionProps> = ({ current
         setSubscribedEmail(trimmedEmail);
         setBlogChecked(remote.blog);
         setResearchChecked(remote.research);
+        setReviewsChecked(remote.reviews);
         setEmail("");
         setError("");
         return;
@@ -214,6 +220,7 @@ const NewsletterSubscription: React.FC<NewsletterSubscriptionProps> = ({ current
     setIsSettingsMode(false);
     setBlogChecked(currentTopic === "blog");
     setResearchChecked(currentTopic === "research");
+    setReviewsChecked(currentTopic === "reviews");
     setIsModalOpen(true);
   };
 
@@ -225,6 +232,7 @@ const NewsletterSubscription: React.FC<NewsletterSubscriptionProps> = ({ current
 
     setBlogChecked(preferences.blog);
     setResearchChecked(preferences.research);
+    setReviewsChecked(preferences.reviews);
     setIsSettingsMode(true);
     setError("");
     setIsModalOpen(true);
@@ -248,42 +256,24 @@ const NewsletterSubscription: React.FC<NewsletterSubscriptionProps> = ({ current
     const emailKey = getEmailKey(resolvedEmail);
     setIsSubmitLoading(true);
 
-    if (!hasSelectedTopics) {
-      try {
-        await Promise.all([
-          set(ref(realtimeDb, `/blog/${emailKey}`), false),
-          set(ref(realtimeDb, `/research/${emailKey}`), false),
-        ]);
-
-        clearPreferences();
-        setIsSubscribed(false);
-        setSubscribedEmail("");
-        setEmail("");
-        setError("");
-        setIsModalOpen(false);
-      } catch {
-        setError("Could not update subscription right now.");
-      } finally {
-        setIsSubmitLoading(false);
-      }
-      return;
-    }
-
     const nextPreferences: NewsletterPreferences = {
       email: resolvedEmail,
       blog: blogChecked,
       research: researchChecked,
+      reviews: reviewsChecked,
     };
 
     try {
-      await Promise.all([
-        set(ref(realtimeDb, `/blog/${emailKey}`), blogChecked),
-        set(ref(realtimeDb, `/research/${emailKey}`), researchChecked),
-      ]);
+      await update(ref(realtimeDb), {
+        [`blog/${emailKey}`]: blogChecked,
+        [`research/${emailKey}`]: researchChecked,
+        [`reviews/${emailKey}`]: reviewsChecked,
+      });
 
-      writePreferences(nextPreferences);
-      setSubscribedEmail(resolvedEmail);
-      setIsSubscribed(true);
+      if (hasSelectedTopics) writePreferences(nextPreferences);
+      else clearPreferences();
+      setSubscribedEmail(hasSelectedTopics ? resolvedEmail : "");
+      setIsSubscribed(hasSelectedTopics);
       setEmail("");
       setError("");
       setIsModalOpen(false);
@@ -379,6 +369,15 @@ const NewsletterSubscription: React.FC<NewsletterSubscriptionProps> = ({ current
                   disabled={isSubmitLoading}
                 />
                 Research
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={reviewsChecked}
+                  onChange={(event) => setReviewsChecked(event.target.checked)}
+                  disabled={isSubmitLoading}
+                />
+                Reviews
               </label>
             </div>
 

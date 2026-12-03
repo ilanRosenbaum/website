@@ -8,7 +8,7 @@ shared:
     bottomRight: 0
     bottomLeft: 3
     left: 3
-    topLeft: 0
+    topLeft: 3
     topRight: 0
 app:
   title: Writing
@@ -30,6 +30,7 @@ page:
   title: Writing
   titleSize: 3vw
   text:
+    topLeft: Reviews
     left: Blog
     bottomLeft: Research
     topRight: About
@@ -38,6 +39,9 @@ page:
     to: /
     textColor: '#4c0013'
   actions:
+    topLeft:
+      type: navigate
+      to: /writing/reviews
     topRight:
       type: transition
       to: /writing/about

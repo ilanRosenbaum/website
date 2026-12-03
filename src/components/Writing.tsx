@@ -42,8 +42,8 @@ interface WritingSidebarPageProps {
   selectedId?: string;
   basePath: string;
   backTo: string;
-  homeContentUrl: string;
-  homeContentFallback: string;
+  homeContentUrl?: string;
+  homeContentFallback?: string;
   loadingText?: string;
   emptyText?: string;
 }
@@ -54,7 +54,7 @@ const WritingSidebarPage: React.FC<WritingSidebarPageProps> = ({
   basePath,
   backTo,
   homeContentUrl,
-  homeContentFallback,
+  homeContentFallback = "",
   loadingText = "Loading Too Many of Ilan's Words...",
   emptyText = "No items yet...",
 }) => {
@@ -75,23 +75,27 @@ const WritingSidebarPage: React.FC<WritingSidebarPageProps> = ({
     if (!cookie) return false;
     try {
       const val = JSON.parse(decodeURIComponent(cookie.trim().split("=").slice(1).join("=")));
-      return !!(val?.email && (val?.blog || val?.research));
+      return !!(val?.email && (val?.blog || val?.research || val?.reviews));
     } catch { return false; }
   });
   const containerRef = useRef<HTMLDivElement>(null);
+  const articleResizeObserver = useRef<ResizeObserver | null>(null);
   const sidebarRef = useRef<HTMLDivElement>(null);
   const selectedItem = selectedId ? items.find((item) => item.id === selectedId) : null;
   const isHtmlContent = selectedItem?.htmlPath != null;
   const pdfBg = selectedItem?.bgColor ?? COLORS.SURFACE_DARK;
   const pageBreaks = selectedItem?.pageBreaks ?? false;
   const containerBg = isHtmlContent ? COLORS.SURFACE_DARK : (pageBreaks ? COLORS.SURFACE_DARK : pdfBg);
-  const currentTopic = useMemo<"blog" | "research" | null>(() => {
+  const currentTopic = useMemo<"blog" | "research" | "reviews" | null>(() => {
     const lowerPath = basePath.toLowerCase();
     if (lowerPath.includes("blog")) {
       return "blog";
     }
     if (lowerPath.includes("research")) {
       return "research";
+    }
+    if (lowerPath.includes("reviews")) {
+      return "reviews";
     }
     return null;
   }, [basePath]);
@@ -101,6 +105,7 @@ const WritingSidebarPage: React.FC<WritingSidebarPageProps> = ({
   }, []);
 
   useEffect(() => {
+    if (!homeContentUrl) return;
     fetch(homeContentUrl)
       .then((res) => res.text())
       .then((text) => setHomeContent(text))
@@ -134,14 +139,30 @@ const WritingSidebarPage: React.FC<WritingSidebarPageProps> = ({
   // Reset page count when the selected item changes
   useEffect(() => {
     setNumPages(0);
+    containerRef.current?.scrollTo(0, 0);
   }, [selectedId]);
+
+  useEffect(() => () => articleResizeObserver.current?.disconnect(), [selectedId]);
 
   const handleHtmlIframeLoad = useCallback((event: React.SyntheticEvent<HTMLIFrameElement>) => {
     try {
-      const doc = event.currentTarget.contentDocument;
-      if (!doc) {
+      articleResizeObserver.current?.disconnect();
+      const frame = event.currentTarget;
+      const doc = frame.contentDocument;
+      if (!doc?.body) {
         return;
       }
+
+      // Follow image loads, expanded criteria, and text reflow without a nested scrollbar.
+      const resize = () => {
+        const height = Math.ceil(doc.body.getBoundingClientRect().bottom +
+          (parseFloat(frame.contentWindow?.getComputedStyle(doc.body).marginBottom || "0") || 0));
+        if (height > 0) frame.style.height = `${height}px`;
+      };
+      resize();
+      const observer = new ResizeObserver(resize);
+      observer.observe(doc.body);
+      articleResizeObserver.current = observer;
 
       const anchors = doc.querySelectorAll<HTMLAnchorElement>("a[href]");
       anchors.forEach((anchor) => {
@@ -208,33 +229,18 @@ const WritingSidebarPage: React.FC<WritingSidebarPageProps> = ({
 
   const renderHtmlContent = () => {
     return (
-      <div className="h-full flex flex-col" style={{ backgroundColor: COLORS.SURFACE_DARK }}>
-        <iframe
-          title={selectedItem!.title}
-          src={contentUrl}
-          className="flex-1 w-full"
-          style={{ border: "none", minHeight: "100%" }}
-          sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
-          onLoad={handleHtmlIframeLoad}
-        />
-      </div>
+      <iframe
+        key={contentUrl}
+        title={selectedItem!.title}
+        src={contentUrl}
+        className="block w-full h-full border-0"
+        sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+        onLoad={handleHtmlIframeLoad}
+      />
     );
   };
 
   const renderPdfContent = () => {
-    if (isMobileView) {
-      return (
-        <div className="h-full flex flex-col" style={{ backgroundColor: containerBg }}>
-          <iframe
-            title={selectedItem!.title}
-            src={`${contentUrl}#toolbar=0`}
-            className="flex-1 w-full"
-            style={{ border: "none", minHeight: "100%" }}
-          />
-        </div>
-      );
-    }
-
     return (
       <Document
         file={contentUrl}
@@ -383,20 +389,22 @@ const WritingSidebarPage: React.FC<WritingSidebarPageProps> = ({
         <div ref={containerRef} className="flex-1 h-full overflow-y-auto overflow-x-hidden" style={{ backgroundColor: containerBg }}>
           {selectedItem ? (
             isHtmlContent ? renderHtmlContent() : renderPdfContent()
-          ) : (
+          ) : homeContentUrl ? (
             /* Home/Intro Content */
-            <div className="h-full overflow-y-auto">
-              <div className={`markdown-container ${isMobileView ? "px-4 py-6" : "p-8"}`}>
-                <div className="markdown font-mono text-[#ffebcd]">
-                  <ReactMarkdown rehypePlugins={[rehypeRaw]} remarkPlugins={[remarkGfm]}>
-                    {homeContent}
-                  </ReactMarkdown>
-                  <div className="mt-8">
-                    <NewsletterSubscription currentTopic={currentTopic} mobileHeaderMode={isMobileView} onSubscriptionChange={setIsNewsletterSubscribed} />
-                  </div>
-                </div>
+            <div className={`markdown-container ${isMobileView ? "px-4 py-6" : "p-8"}`}>
+              <div className="markdown font-mono text-[#ffebcd]">
+                <ReactMarkdown rehypePlugins={[rehypeRaw]} remarkPlugins={[remarkGfm]}>
+                  {homeContent}
+                </ReactMarkdown>
               </div>
             </div>
+          ) : null}
+          {(selectedItem || homeContentUrl) && (
+            <section aria-label="Newsletter subscription" className="px-4 py-8" style={{ backgroundColor: COLORS.SURFACE_DARK }}>
+              <div className="mx-auto max-w-2xl">
+                <NewsletterSubscription currentTopic={currentTopic} mobileHeaderMode={isMobileView} onSubscriptionChange={setIsNewsletterSubscribed} />
+              </div>
+            </section>
           )}
         </div>
       </div>
