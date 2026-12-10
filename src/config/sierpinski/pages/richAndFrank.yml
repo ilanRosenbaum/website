@@ -5,15 +5,19 @@ page:
     topLeft: 3
     topRight: 3
     left: 3
+    right: 3
   images:
     topLeft: /Covers/RichAndFrankRamenVertical.jpg
     topRight: /Covers/RichAndFrankVertical.jpg
     left: /Covers/RichAndFrankGardenVertical.jpg
+    right: /Covers/RichAndFrankWoodworkingVertical.jpg
   text:
     topLeft: Cooking
     topRight: Ceramics
     left: Garden
+    right: Woodworking
   actions:
     topLeft: { type: navigate, to: /richAndFrank/cooking }
     topRight: { type: navigate, to: /richAndFrank/ceramics }
     left: { type: navigate, to: /richAndFrank/garden }
+    right: { type: navigate, to: /richAndFrank/woodworking }

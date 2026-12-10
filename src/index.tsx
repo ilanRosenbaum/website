@@ -165,7 +165,7 @@ root.render(
         <Route path="/trades/ceramics/glazes/:glazeId" element={<GlazeRecipe />} />
         <Route path="/trades/richAndFrank" element={<Navigate to="/richAndFrank" replace />} />
         <Route path="/richAndFrank" element={<SierpinskiPage pageId="richAndFrank" />} />
-        {["Cooking", "Ceramics", "Garden"].map(category => (
+        {["Cooking", "Ceramics", "Garden", "Woodworking"].map(category => (
           <Route key={category} path={`/richAndFrank/${category.toLowerCase()}`} element={
             <TiledPlane parentFolders={`RichAndFrank/${category}`} backTo="/richAndFrank" />
           } />
