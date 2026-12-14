@@ -41,7 +41,7 @@ interface WritingSidebarPageProps {
   items: WritingItem[];
   selectedId?: string;
   basePath: string;
-  backTo: string;
+  backTo?: string;
   homeContentUrl?: string;
   homeContentFallback?: string;
   loadingText?: string;

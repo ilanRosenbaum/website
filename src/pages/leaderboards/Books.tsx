@@ -55,7 +55,6 @@ const Books: React.FC = () => {
   return (
     <SortableTable
       source="/content/Books.md"
-      backTo="/leaderboards"
       backButtonFill={COLORS.BACK_BUTTON_PURPLE}
       textColor={COLORS.BACK_BUTTON_TEXT}
       useWideContainer={true}

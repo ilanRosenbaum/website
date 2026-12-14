@@ -43,7 +43,6 @@ page:
     topLeft: In Between
   backButton:
     exists: true
-    to: /
     textColor: '#4c0013'
   confusedButton:
     link: /writing/about/photography

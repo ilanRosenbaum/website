@@ -12,10 +12,10 @@ app:
   actions:
     default:
       type: reload
-      to: /leaderboards
+      to: /writing/leaderboards
   configRefs:
     left:
-      pageId: leaderboards/places
+      pageId: writing/leaderboards/places
       view: app
 page:
   title: Leaderboards
@@ -24,23 +24,22 @@ page:
     topRight: Books
   backButton:
     exists: true
-    to: /writing
     textColor: '#4c0013'
   confusedButton:
     link: /writing/about/leaderboards
   actions:
     left:
       type: transition
-      to: /leaderboards/places
+      to: /writing/leaderboards/places
     bottomLeft:
       type: navigate
-      to: /leaderboards/restaurants
+      to: /writing/leaderboards/restaurants
     topRight:
       type: navigate
-      to: /leaderboards/books
+      to: /writing/leaderboards/books
   configRefs:
     left:
-      pageId: leaderboards/places
+      pageId: writing/leaderboards/places
       view: app
       overrides:
         title: Places

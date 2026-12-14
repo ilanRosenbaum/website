@@ -25,7 +25,6 @@ page:
     bottomLeft: Leaderboards
   backButton:
     exists: true
-    to: /writing
     textColor: '#4c0013'
   actions:
     right:

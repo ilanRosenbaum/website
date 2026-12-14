@@ -156,7 +156,6 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig; skyView?: SkyView; ga
   const navigationType = useNavigationType();
   const from = React.useContext(RouteOrigin);
   const mapNavigate = React.useContext(MapNavigate);
-  const effectiveBackTo = (location.state as any)?.backTo || config.backButton.to || "/";
   const [dimensions, setDimensions] = useState({
     width: window.innerWidth,
     height: window.innerHeight
@@ -501,7 +500,7 @@ const SierpinskiHexagon: React.FC<{ config: HexagonConfig; skyView?: SkyView; ga
       <FastModeToggle />
       <div className="absolute pt-8 pl-8 z-10 grid">
         {(config.backButton.exists || preview?.backButton.exists) && (
-          <div data-map-control="back" data-control-slot="1" style={{ gridArea: "1 / 1" }} data-flight-control={!config.backButton.exists}><BackButton textColor={(config.backButton.exists ? config : preview)?.textColor || COLORS.BACK_BUTTON_TEXT} color={(config.backButton.exists ? config : preview)?.styles.default.fill || COLORS.BACK_BUTTON_PURPLE} to={effectiveBackTo} /></div>
+          <div data-map-control="back" data-control-slot="1" style={{ gridArea: "1 / 1" }} data-flight-control={!config.backButton.exists}><BackButton textColor={(config.backButton.exists ? config : preview)?.textColor || COLORS.BACK_BUTTON_TEXT} color={(config.backButton.exists ? config : preview)?.styles.default.fill || COLORS.BACK_BUTTON_PURPLE} to={config.backButton.to} /></div>
         )}
         {([1, 2] as const).map(slot => {
           const hasHelp = (map?: HexagonConfig) => map?.confusedButton && (map.backButton.exists ? 2 : 1) === slot;

@@ -27,7 +27,6 @@ page:
     topRight: Why
   backButton:
     exists: true
-    to: /software
   actions:
     left:
       type: external

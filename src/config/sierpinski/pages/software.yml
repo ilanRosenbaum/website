@@ -29,7 +29,6 @@ page:
     bottomLeft: Open Source
   backButton:
     exists: true
-    to: /
     textColor: '#4c0013'
   actions:
     topLeft:

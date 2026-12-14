@@ -27,7 +27,6 @@ page:
     right: Ribo.zone
   backButton:
     exists: true
-    to: /links
     textColor: '#4c0013'
   confusedButton:
     link: /writing/about/links/cool

@@ -37,7 +37,6 @@ const Visited: React.FC = () => {
   return (
     <SortableTable
       source="/content/PlacesVisited.md"
-      backTo="/leaderboards/places"
       backButtonFill={COLORS.BACK_BUTTON_PURPLE}
       textColor={COLORS.BACK_BUTTON_TEXT}
       useWideContainer={true}
@@ -64,7 +63,6 @@ const ToVisit: React.FC = () => {
   return (
     <SortableTable
       source="/content/PlacesToVisit.md"
-      backTo="/leaderboards/places"
       backButtonFill={COLORS.BACK_BUTTON_PURPLE}
       textColor={COLORS.BACK_BUTTON_TEXT}
       useWideContainer={true}
@@ -85,7 +83,6 @@ const Lived: React.FC = () => {
   return (
     <SortableTable
       source="/content/PlacesLived.md"
-      backTo="/leaderboards/places"
       backButtonFill={COLORS.BACK_BUTTON_PURPLE}
       textColor={COLORS.BACK_BUTTON_TEXT}
       useWideContainer={true}

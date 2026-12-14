@@ -16,7 +16,6 @@ page:
     topRight: Glazes
   backButton:
     exists: true
-    to: /trades
     textColor: '#4c0013'
   actions:
     right:

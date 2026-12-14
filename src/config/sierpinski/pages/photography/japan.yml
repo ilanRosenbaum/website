@@ -25,7 +25,6 @@ page:
     topRight: Osaka
   backButton:
     exists: true
-    to: /photography
   confusedButton:
     link: /writing/about/photography
   actions:

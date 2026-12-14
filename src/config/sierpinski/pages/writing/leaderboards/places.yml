@@ -10,7 +10,7 @@ app:
   actions:
     default:
       type: reload
-      to: /leaderboards/places
+      to: /writing/leaderboards/places
 page:
   title: Places
   titleSize: 4vw
@@ -21,20 +21,19 @@ page:
     bottomRight: To Live
   backButton:
     exists: true
-    to: /leaderboards
     textColor: '#F2EFDE'
   confusedButton:
     link: /writing/about/leaderboards
   actions:
     left:
       type: navigate
-      to: /leaderboards/places/visited
+      to: /writing/leaderboards/places/visited
     topLeft:
       type: navigate
-      to: /leaderboards/places/toVisit
+      to: /writing/leaderboards/places/toVisit
     bottomRight:
       type: navigate
-      to: /leaderboards/places/toLive
+      to: /writing/leaderboards/places/toLive
     right:
       type: navigate
-      to: /leaderboards/places/lived
+      to: /writing/leaderboards/places/lived

@@ -58,51 +58,50 @@ root.render(
         {/* <Route path="/sierpinski/export" element={<SierpinskiExport />} /> */}
 
         <Route path="/writing/about" element={<SierpinskiPage pageId="writing/about" />} />
-        <Route path="/writing/about/me" element={<MarkdownPage source={"/content/Me.md"} backTo="/writing/about" />} />
+        <Route path="/writing/about/me" element={<MarkdownPage source={"/content/Me.md"} />} />
         <Route path="/writing/about/thisWebsite" element={<SierpinskiPage pageId="writing/about/thisWebsite" />} />
         <Route
           path="/writing/about/thisWebsite/what"
-          element={<MarkdownPage source={"/content/ThisWebsiteWhat.md"} backTo="/writing/about/thisWebsite" />}
+          element={<MarkdownPage source={"/content/ThisWebsiteWhat.md"} />}
         />
         <Route
           path="/writing/about/thisWebsite/why"
-          element={<MarkdownPage source={"/content/ThisWebsiteWhy.md"} backTo="/writing/about/thisWebsite" />}
+          element={<MarkdownPage source={"/content/ThisWebsiteWhy.md"} />}
         />
         <Route
           path="/writing/about/thisWebsite/how"
-          element={<MarkdownPage source={"/content/ThisWebsiteHow.md"} backTo="/writing/about/thisWebsite" />}
+          element={<MarkdownPage source={"/content/ThisWebsiteHow.md"} />}
         />
         <Route
           path="/writing/about/thisWebsite/versioning"
-          element={<MarkdownPage source={"/content/Versioning.md"} backTo="/writing/about/thisWebsite" />}
+          element={<MarkdownPage source={"/content/Versioning.md"} />}
         />
-        <Route path="/writing/about/photography" element={<MarkdownPage source={"/content/PhotographyInfo.md"} backTo="/writing/about" />} />
-        <Route path="/writing/about/leaderboards" element={<MarkdownPage source={"/content/Leaderboards.md"} backTo="/writing/about" />} />
+        <Route path="/writing/about/photography" element={<MarkdownPage source={"/content/PhotographyInfo.md"} />} />
+        <Route path="/writing/about/leaderboards" element={<MarkdownPage source={"/content/Leaderboards.md"} />} />
         <Route path="/writing/about/links" element={<SierpinskiPage pageId="writing/about/links" />} />
         <Route
           path="/writing/about/links/aggregators"
-          element={<MarkdownPage source={"/content/LinksAggregators.md"} backTo="/writing/about/links" />}
+          element={<MarkdownPage source={"/content/LinksAggregators.md"} />}
         />
         <Route
           path="/writing/about/links/journalism"
-          element={<MarkdownPage source={"/content/LinksJournalism.md"} backTo="/writing/about/links" />}
+          element={<MarkdownPage source={"/content/LinksJournalism.md"} />}
         />
-        <Route path="/writing/about/links/products" element={<MarkdownPage source={"/content/LinksProducts.md"} backTo="/writing/about/links" />} />
-        <Route path="/writing/about/links/cool" element={<MarkdownPage source={"/content/LinksCool.md"} backTo="/writing/about/links" />} />
+        <Route path="/writing/about/links/products" element={<MarkdownPage source={"/content/LinksProducts.md"} />} />
+        <Route path="/writing/about/links/cool" element={<MarkdownPage source={"/content/LinksCool.md"} />} />
 
         <Route path="/software" element={<SierpinskiPage pageId="software" />} />
-        <Route path="/software/openSource" element={<MarkdownPage source={"/content/OpenSource.md"} backTo="/software" />} />
+        <Route path="/software/openSource" element={<MarkdownPage source={"/content/OpenSource.md"} />} />
         <Route path="/software/rooms" element={<SierpinskiPage pageId="software/rooms" />} />
-        <Route path="/software/rooms/what" element={<MarkdownPage source={"/content/RoomsWhat.md"} backTo="/software/rooms" />} />
-        <Route path="/software/rooms/why" element={<MarkdownPage source={"/content/RoomsWhy.md"} backTo="/software/rooms" />} />
-        <Route path="/software/rooms/how" element={<MarkdownPage source={"/content/RoomsHow.md"} backTo="/software/rooms" />} />
+        <Route path="/software/rooms/what" element={<MarkdownPage source={"/content/RoomsWhat.md"} />} />
+        <Route path="/software/rooms/why" element={<MarkdownPage source={"/content/RoomsWhy.md"} />} />
+        <Route path="/software/rooms/how" element={<MarkdownPage source={"/content/RoomsHow.md"} />} />
         <Route path="/software/gotNext" element={<SierpinskiPage pageId="software/gotNext" />} />
         <Route
           path="/software/gotNext/what"
           element={
             <MarkdownPage
               source={"/content/GotNextWhat.md"}
-              backTo="/software/gotNext"
               backButtonFill={COLORS.GOT_NEXT_ORANGE}
               linkColor={COLORS.GOT_NEXT_ORANGE}
             />
@@ -113,7 +112,6 @@ root.render(
           element={
             <MarkdownPage
               source={"/content/GotNextWhy.md"}
-              backTo="/software/gotNext"
               backButtonFill={COLORS.GOT_NEXT_ORANGE}
               linkColor={COLORS.GOT_NEXT_ORANGE}
             />
@@ -124,7 +122,6 @@ root.render(
           element={
             <MarkdownPage
               source={"/content/GotNextHow.md"}
-              backTo="/software/gotNext"
               backButtonFill={COLORS.GOT_NEXT_ORANGE}
               linkColor={COLORS.GOT_NEXT_ORANGE}
             />
@@ -136,45 +133,44 @@ root.render(
         <Route path="/links/journalism" element={<SierpinskiPage pageId="links/journalism" />} />
         <Route path="/links/cool" element={<SierpinskiPage pageId="links/cool" />} />
 
-        <Route path="/leaderboards" element={<SierpinskiPage pageId="leaderboards" />} />
-        <Route path="/leaderboards/places" element={<SierpinskiPage pageId="leaderboards/places" />} />
-        <Route path="/leaderboards/places/toVisit" element={<ToVisit />} />
-        <Route path="/leaderboards/places/visited" element={<Visited />} />
-        <Route path="/leaderboards/places/toLive" element={<ToLive />} />
-        <Route path="/leaderboards/places/lived" element={<Lived />} />
+        <Route path="/writing/leaderboards" element={<SierpinskiPage pageId="writing/leaderboards" />} />
+        <Route path="/writing/leaderboards/places" element={<SierpinskiPage pageId="writing/leaderboards/places" />} />
+        <Route path="/writing/leaderboards/places/toVisit" element={<ToVisit />} />
+        <Route path="/writing/leaderboards/places/visited" element={<Visited />} />
+        <Route path="/writing/leaderboards/places/toLive" element={<ToLive />} />
+        <Route path="/writing/leaderboards/places/lived" element={<Lived />} />
         <Route
-          path="/leaderboards/restaurants"
+          path="/writing/leaderboards/restaurants"
           element={
             <MarkdownPage
               source="/content/Restaurants.md"
-              backTo="/leaderboards"
               googleSheetId="1q0LWe6wJalAIB0cciybzVOgQxYCs48Jv0zhhim3iwGw"
               googleSheetGids={["0", "1055759508"]}
               useWideContainer={true}
             />
           }
         />
-        <Route path="/leaderboards/books" element={<Books />} />
+        <Route path="/writing/leaderboards/books" element={<Books />} />
 
         <Route path="/trades" element={<SierpinskiPage pageId="trades" />} />
-        <Route path="/cooking" element={<TiledPlane photoPath="Cooking" backTo="/" />} />
+        <Route path="/cooking" element={<TiledPlane photoPath="Cooking" />} />
         <Route path="/trades/cooking" element={<Navigate to="/cooking" replace />} />
         <Route path="/trades/ceramics" element={<SierpinskiPage pageId="trades/ceramics" />} />
-        <Route path="/trades/ceramics/works" element={<TiledPlane parentFolders={"Ceramics"} backTo="/trades/ceramics" />} />
-        <Route path="/trades/ceramics/glazes" element={<MarkdownPage source="/content/glazes/Spreadsheet.md" backTo="/trades/ceramics" />} />
+        <Route path="/trades/ceramics/works" element={<TiledPlane parentFolders={"Ceramics"} />} />
+        <Route path="/trades/ceramics/glazes" element={<MarkdownPage source="/content/glazes/Spreadsheet.md" />} />
         <Route path="/trades/ceramics/glazes/:glazeId" element={<GlazeRecipe />} />
         <Route path="/trades/richAndFrank" element={<Navigate to="/richAndFrank" replace />} />
         <Route path="/richAndFrank" element={<SierpinskiPage pageId="richAndFrank" />} />
         {["Cooking", "Ceramics", "Garden", "Woodworking"].map(category => (
           <Route key={category} path={`/richAndFrank/${category.toLowerCase()}`} element={
-            <TiledPlane parentFolders={`RichAndFrank/${category}`} backTo="/richAndFrank" />
+            <TiledPlane parentFolders={`RichAndFrank/${category}`} />
           } />
         ))}
         <Route path="/trades/misc" element={<Navigate to="/trades" replace />} />
         {(["Wood", "Leather", "Jewelry"] as const).map(folder => {
           const path = `/trades/${folder.toLowerCase()}`;
           return <React.Fragment key={path}>
-            <Route path={path} element={<TiledPlane parentFolders={folder} backTo="/trades" />} />
+            <Route path={path} element={<TiledPlane parentFolders={folder} />} />
             <Route path={`/trades/misc/${folder.toLowerCase()}`} element={<Navigate to={path} replace />} />
           </React.Fragment>;
         })}
@@ -193,23 +189,22 @@ root.render(
                 "Leather/Knife Drawer Patchwork Thingy",
                 "Ceramics/Sheldon"
               ]}
-              backTo="/trades"
             />
           }
         />
 
         <Route path="/photography" element={<SierpinskiPage pageId="photography" />} />
         <Route path="/photography/usa" element={<SierpinskiPage pageId="photography/usa" />} />
-        <Route path="/photography/inBetween" element={<TiledPlane photoPath={"/Photography/Travel"} backTo={"/photography"} />} />
+        <Route path="/photography/inBetween" element={<TiledPlane photoPath={"/Photography/Travel"} />} />
 
         {/* Africa */}
         <Route path="/photography/africa" element={<SierpinskiPage pageId="photography/africa" />} />
-        <Route path="/photography/africa/morocco" element={<TiledPlane photoPath={"/Photography/Africa/Morocco"} backTo={"/photography/africa"} />} />
+        <Route path="/photography/africa/morocco" element={<TiledPlane photoPath={"/Photography/Africa/Morocco"} />} />
 
         {/* Mexico */}
         <Route path="/photography/mexico" element={<SierpinskiPage pageId="photography/mexico" />} />
-        <Route path="/photography/mexico/puertoVallarta" element={<TiledPlane photoPath={"/Photography/Mexico"} backTo={"/photography/mexico"} />} />
-        <Route path="/photography/mexico/cancun" element={<TiledPlane photoPath={"/Photography/Mexico/Cancun"} backTo={"/photography/mexico"} />} />
+        <Route path="/photography/mexico/puertoVallarta" element={<TiledPlane photoPath={"/Photography/Mexico"} />} />
+        <Route path="/photography/mexico/cancun" element={<TiledPlane photoPath={"/Photography/Mexico/Cancun"} />} />
 
         {/* US Regions */}
         <Route path="/photography/usa/midwest" element={<SierpinskiPage pageId="photography/usa/midwest" />} />
@@ -219,23 +214,23 @@ root.render(
         <Route path="/photography/usa/sunbelt" element={<SierpinskiPage pageId="photography/usa/sunbelt" />} />
 
         {/* Hawaii */}
-        <Route path="/photography/usa/hawaii" element={<TiledPlane photoPath={"/Photography/UnitedStates/Hawaii"} backTo={"/photography/usa"} />} />
+        <Route path="/photography/usa/hawaii" element={<TiledPlane photoPath={"/Photography/UnitedStates/Hawaii"} />} />
 
         {/* Midwest States */}
         <Route
           path="/photography/usa/midwest/minnesota"
-          element={<TiledPlane photoPath={"/Photography/UnitedStates/Minnesota/Minneapolis"} backTo={"/photography/usa/midwest"} />}
+          element={<TiledPlane photoPath={"/Photography/UnitedStates/Minnesota/Minneapolis"} />}
         />
         <Route
           path="/photography/usa/midwest/wisconsin"
-          element={<TiledPlane photoPath={"/Photography/UnitedStates/Wisconsin/Madison"} backTo={"/photography/usa/midwest"} />}
+          element={<TiledPlane photoPath={"/Photography/UnitedStates/Wisconsin/Madison"} />}
         />
         <Route
           path="/photography/usa/midwest/illinois"
-          element={<TiledPlane photoPath={"/Photography/UnitedStates/Illinois/Chicago"} backTo={"/photography/usa/midwest"} />}
+          element={<TiledPlane photoPath={"/Photography/UnitedStates/Illinois/Chicago"} />}
         />
 
-        {/* North East States */}
+        {/* North East States: New York has no landing page of its own. */}
         <Route
           path="/photography/usa/northEast/newYork/nyc"
           element={<TiledPlane photoPath={"/Photography/UnitedStates/NewYork/NYC"} backTo={"/photography/usa/northEast"} />}
@@ -245,64 +240,64 @@ root.render(
         <Route path="/photography/usa/westCoast/california" element={<SierpinskiPage pageId="photography/usa/westCoast/california" />} />
         <Route
           path="/photography/usa/westCoast/california/bayArea"
-          element={<TiledPlane photoPath={"/Photography/UnitedStates/California/BayArea"} backTo={"/photography/usa/westCoast/california"} />}
+          element={<TiledPlane photoPath={"/Photography/UnitedStates/California/BayArea"} />}
         />
         <Route
           path="/photography/usa/westCoast/california/sacramento"
-          element={<TiledPlane photoPath={"/Photography/UnitedStates/California/Sacramento"} backTo={"/photography/usa/westCoast/california"} />}
+          element={<TiledPlane photoPath={"/Photography/UnitedStates/California/Sacramento"} />}
         />
         <Route
           path="/photography/usa/westCoast/california/sequoia"
-          element={<TiledPlane photoPath={"/Photography/UnitedStates/California/Sequoia"} backTo={"/photography/usa/westCoast/california"} />}
+          element={<TiledPlane photoPath={"/Photography/UnitedStates/California/Sequoia"} />}
         />
         <Route
           path="/photography/usa/westCoast/california/tahoe"
-          element={<TiledPlane photoPath={"/Photography/UnitedStates/California/Tahoe"} backTo={"/photography/usa/westCoast/california"} />}
+          element={<TiledPlane photoPath={"/Photography/UnitedStates/California/Tahoe"} />}
         />
         <Route
           path="/photography/usa/westCoast/california/yosemite"
-          element={<TiledPlane photoPath={"/Photography/UnitedStates/California/Yosemite"} backTo={"/photography/usa/westCoast/california"} />}
+          element={<TiledPlane photoPath={"/Photography/UnitedStates/California/Yosemite"} />}
         />
         <Route
           path="/photography/usa/westCoast/california/redwoods"
-          element={<TiledPlane photoPath={"/Photography/UnitedStates/California/Redwood Parks"} backTo={"/photography/usa/westCoast/california"} />}
+          element={<TiledPlane photoPath={"/Photography/UnitedStates/California/Redwood Parks"} />}
         />
         <Route
           path="/photography/usa/westCoast/washington"
-          element={<TiledPlane photoPath={"/Photography/UnitedStates/Washington"} backTo={"/photography/usa/westCoast"} />}
+          element={<TiledPlane photoPath={"/Photography/UnitedStates/Washington"} />}
         />
 
         {/* South States */}
         <Route
           path="/photography/usa/south/northCarolina"
-          element={<TiledPlane photoPath={"/Photography/UnitedStates/NorthCarolina/Charlotte"} backTo={"/photography/usa/south"} />}
+          element={<TiledPlane photoPath={"/Photography/UnitedStates/NorthCarolina/Charlotte"} />}
         />
 
         {/* Sunbelt States */}
         <Route
           path="/photography/usa/sunbelt/arizona"
-          element={<TiledPlane photoPath={"/Photography/UnitedStates/Arizona/Sedona"} backTo={"/photography/usa/sunbelt"} />}
+          element={<TiledPlane photoPath={"/Photography/UnitedStates/Arizona/Sedona"} />}
         />
 
         {/* Europe */}
         <Route path="/photography/europe" element={<SierpinskiPage pageId="photography/europe" />} />
         <Route
           path="/photography/europe/netherlands"
-          element={<TiledPlane photoPath={"/Photography/Europe/Amsterdam"} backTo={"/photography/europe"} />}
+          element={<TiledPlane photoPath={"/Photography/Europe/Amsterdam"} />}
         />
-        <Route path="/photography/europe/spain" element={<TiledPlane photoPath={"/Photography/Europe/Girona"} backTo={"/photography/europe"} />} />
+        <Route path="/photography/europe/spain" element={<TiledPlane photoPath={"/Photography/Europe/Girona"} />} />
         <Route
           path="/photography/europe/denmark"
-          element={<TiledPlane photoPath={"/Photography/Europe/Copenhagen"} backTo={"/photography/europe"} />}
+          element={<TiledPlane photoPath={"/Photography/Europe/Copenhagen"} />}
         />
-        <Route path="/photography/europe/france" element={<TiledPlane photoPath={"/Photography/Europe/Lyon"} backTo={"/photography/europe"} />} />
+        <Route path="/photography/europe/france" element={<TiledPlane photoPath={"/Photography/Europe/Lyon"} />} />
 
         {/* Japan */}
         <Route path="/photography/japan" element={<SierpinskiPage pageId="photography/japan" />} />
-        <Route path="/photography/japan/kyoto" element={<TiledPlane photoPath={"/Photography/Japan/Kyoto"} backTo={"/photography/japan"} />} />
-        <Route path="/photography/japan/mountFuji" element={<TiledPlane photoPath={"/Photography/Japan/MtFuji"} backTo={"/photography/japan"} />} />
-        <Route path="/photography/japan/tokyo" element={<TiledPlane photoPath={"/Photography/Japan/Tokyo"} backTo={"/photography/japan"} />} />
-        <Route path="/photography/japan/osaka" element={<TiledPlane photoPath={"/Photography/Japan/Osaka"} backTo={"/photography/japan"} />} />
+        <Route path="/photography/japan/kyoto" element={<TiledPlane photoPath={"/Photography/Japan/Kyoto"} />} />
+        <Route path="/photography/japan/mountFuji" element={<TiledPlane photoPath={"/Photography/Japan/MtFuji"} />} />
+        <Route path="/photography/japan/tokyo" element={<TiledPlane photoPath={"/Photography/Japan/Tokyo"} />} />
+        <Route path="/photography/japan/osaka" element={<TiledPlane photoPath={"/Photography/Japan/Osaka"} />} />
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes></RouteOriginProvider>

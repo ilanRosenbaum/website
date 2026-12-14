@@ -13,7 +13,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 import React, { ReactNode, useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import BackButton from "./BackButton";
 import RestaurantTable from "./RestaurantTable";
 import rehypeRaw from "rehype-raw";
@@ -47,9 +47,7 @@ const MarkdownPage: React.FC<MarkdownPageProps> = ({
   const [markdown, setMarkdown] = useState<string>("");
   const [tableDatas, setTableDatas] = useState<any[][]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const location = useLocation();
   const navigate = useNavigate();
-  const effectiveBackTo = (location.state as any)?.backTo || backTo;
 
   useEffect(() => {
     const fetchPublicGoogleSheetData = async (
@@ -252,7 +250,7 @@ const MarkdownPage: React.FC<MarkdownPageProps> = ({
         <BackButton
           textColor={textColor || COLORS.BACK_BUTTON_TEXT}
           color={backButtonFill || COLORS.BACK_BUTTON_PURPLE}
-          to={effectiveBackTo || "/"}
+          to={backTo}
         />
       </div>
       {/* Scrollable content area */}

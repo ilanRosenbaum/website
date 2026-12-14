@@ -6,6 +6,10 @@ pages:
     file: pages/richAndFrank.yml
   writing:
     file: pages/writing.yml
+    leaderboards:
+      file: pages/writing/leaderboards.yml
+      places:
+        file: pages/writing/leaderboards/places.yml
     about:
       file: pages/writing/about.yml
       thisWebsite:
@@ -26,10 +30,6 @@ pages:
       file: pages/links/journalism.yml
     cool:
       file: pages/links/cool.yml
-  leaderboards:
-    file: pages/leaderboards.yml
-    places:
-      file: pages/leaderboards/places.yml
   trades:
     file: pages/trades.yml
     ceramics:

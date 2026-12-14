@@ -21,7 +21,6 @@ page:
     topRight: Why
   backButton:
     exists: true
-    to: /writing/about
   actions:
     right:
       type: navigate

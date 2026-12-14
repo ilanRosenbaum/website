@@ -23,7 +23,6 @@ page:
     right: Washington
   backButton:
     exists: true
-    to: /photography/usa
   confusedButton:
     link: /writing/about/photography
   actions:

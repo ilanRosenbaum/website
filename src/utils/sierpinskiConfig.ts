@@ -3,6 +3,7 @@ import { isSystem, type SystemId } from "./galaxyPlaces";
 import { HexagonConfig, HexSection, HEX_SECTION_ORDER, minConfig } from "../components/SierpinskiHexagon";
 import { getSierpinskiYamlSource } from "../config/sierpinski/registry.generated";
 import { performTransitionAndRedirect } from "./sierpinskiTransition";
+import { parentPath } from "./parentPath";
 
 type HexView = "app" | "page";
 
@@ -400,8 +401,7 @@ export function loadSierpinskiPageConfig(pageId: string, navigate: (url: string)
 
 export type SkyView = { system: SystemId; x: number; y: number; zoom: number };
 
-// Reconstruct the camera from the actual hex entrances, even for direct visits
-// or sections whose URL does not mirror their parent (e.g. Leaderboards).
+// Reconstruct the camera from the actual hex entrances, even for direct visits.
 const skyViews = new Map<string, SkyView>();
 export function loadSkyView(pageId: string): SkyView {
   const cached = skyViews.get(pageId);
@@ -413,13 +413,19 @@ export function loadSkyView(pageId: string): SkyView {
   while (!isSystem(id) && !seen.has(id)) {
     seen.add(id);
     const page = buildViewInput(loadPageEntry(id), "page");
-    const parent = page.backButton?.to?.replace(/^\//, "") || "home";
-    const menu = buildViewInput(loadPageEntry(parent), "page");
     const childRoute = `/${id}`;
-    const slot = HEX_SECTION_ORDER.findIndex(section => menu.actions?.[section]?.to === childRoute);
-    if (slot < 0) break;
-    path.unshift(slot);
-    id = parent;
+    const entrance = [page.backButton?.to, parentPath(childRoute)]
+      .flatMap(to => {
+        if (!to?.startsWith("/")) return [];
+        const parent = to.slice(1) || "home";
+        if (!Object.prototype.hasOwnProperty.call(pageEntries, parent)) return [];
+        const menu = buildViewInput(loadPageEntry(parent), "page");
+        const slot = HEX_SECTION_ORDER.findIndex(section => menu.actions?.[section]?.to === childRoute);
+        return slot < 0 ? [] : [{ parent, slot }];
+      })[0];
+    if (!entrance) break;
+    path.unshift(entrance.slot);
+    id = entrance.parent;
   }
   const view: SkyView = { system: isSystem(id) ? id : "home", x: 0, y: 0, zoom: 1 };
   for (const slot of path) {

@@ -12,26 +12,27 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
 import React from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useLocation, type LinkProps } from "react-router-dom";
 import { COLORS } from "../Constants";
+import { parentPath } from "../utils/parentPath";
 
 interface BackButtonProps {
-  to: string;
+  to?: LinkProps["to"];
+  onClick?: LinkProps["onClick"];
   color: string;
   textColor: string;
 }
 
-const BackButton: React.FC<BackButtonProps> = ({ to, color, textColor }) => {
-  const navigate = useNavigate();
-
-  const handleClick = () => {
-    navigate(to);
-  };
+const BackButton: React.FC<BackButtonProps> = ({ to, onClick, color, textColor }) => {
+  const { pathname, state } = useLocation();
+  // Contextual links (such as map Help) can request a return to their source.
+  const contextualTo = typeof state?.backTo === "string" && state.backTo ? state.backTo : undefined;
 
   return (
-    <div
-      onClick={handleClick}
-      className="relative cursor-pointer"
+    <Link
+      to={contextualTo ?? to ?? parentPath(pathname)}
+      onClick={onClick}
+      className="relative block cursor-pointer"
       style={{
         width: "max(8vw, 8vh)",
         height: "max(8vw, 8vh)",
@@ -53,7 +54,7 @@ const BackButton: React.FC<BackButtonProps> = ({ to, color, textColor }) => {
       >
         Back
       </p>
-    </div>
+    </Link>
   );
 };
 

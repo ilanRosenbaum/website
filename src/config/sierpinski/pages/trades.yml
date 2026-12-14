@@ -31,7 +31,6 @@ page:
     topRight: Favorites
   backButton:
     exists: true
-    to: /
     textColor: '#4c0013'
   actions:
     right:

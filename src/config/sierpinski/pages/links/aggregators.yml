@@ -25,7 +25,6 @@ page:
     topRight: Neocities
   backButton:
     exists: true
-    to: /links
     textColor: '#4c0013'
   confusedButton:
     link: /writing/about/links/aggregators

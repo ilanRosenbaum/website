@@ -28,7 +28,6 @@ const GlazeRecipe: React.FC = () => {
   return (
     <MarkdownPage
       source={source}
-      backTo="/trades/ceramics/glazes"
     />
   );
 };

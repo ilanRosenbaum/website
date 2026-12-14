@@ -17,7 +17,6 @@ page:
     left: Arizona
   backButton:
     exists: true
-    to: /photography/usa
   confusedButton:
     link: /writing/about/photography
   actions:

@@ -44,7 +44,6 @@ const Research: React.FC = () => {
       items={researchPapers}
       selectedId={paperId}
       basePath="/writing/research"
-      backTo="/writing"
       homeContentUrl="/content/ResearchHome.md"
       homeContentFallback="# Research\n\nSelect a paper from the sidebar to begin reading."
       emptyText="No papers yet..."

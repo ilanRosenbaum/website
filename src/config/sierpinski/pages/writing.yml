@@ -1,7 +1,7 @@
 shared:
   configRefs:
     bottomRight:
-      pageId: leaderboards
+      pageId: writing/leaderboards
       view: app
   targetLevels:
     right: 0
@@ -19,7 +19,7 @@ app:
       to: /writing
   configRefs:
     bottomRight:
-      pageId: leaderboards
+      pageId: writing/leaderboards
       view: app
       overrides:
         title: ''
@@ -36,7 +36,6 @@ page:
     topRight: About
   backButton:
     exists: true
-    to: /
     textColor: '#4c0013'
   actions:
     topLeft:
@@ -47,7 +46,7 @@ page:
       to: /writing/about
     bottomRight:
       type: transition
-      to: /leaderboards
+      to: /writing/leaderboards
     left:
       type: navigate
       to: /writing/blog

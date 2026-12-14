@@ -13,6 +13,6 @@ const reviews: WritingItem[] = [
 export default function Reviews() {
   const { articleId } = useParams();
   return (
-    <WritingSidebarPage items={reviews} selectedId={articleId} basePath="/writing/reviews" backTo="/writing" homeContentUrl="/content/BlogHome.md" />
+    <WritingSidebarPage items={reviews} selectedId={articleId} basePath="/writing/reviews" homeContentUrl="/content/BlogHome.md" />
   );
 }

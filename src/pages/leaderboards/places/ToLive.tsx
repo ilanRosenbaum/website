@@ -19,7 +19,7 @@ const ToLive = () => {
   return (
     <div className="h-screen w-screen bg-black/90 text-white overflow-hidden p-4">
       <div className="absolute top-8 left-8 z-10">
-        <BackButton textColor={"#ffefdb"} color={"#603b61"} to={"/misc/places"} />
+        <BackButton textColor={"#ffefdb"} color={"#603b61"} />
       </div>
       <ToLiveRaw />
       <Footer />

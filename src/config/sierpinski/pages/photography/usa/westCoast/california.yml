@@ -27,7 +27,6 @@ page:
     right: Redwoods
   backButton:
     exists: true
-    to: /photography/usa/westCoast
   confusedButton:
     link: /writing/about/photography
   actions:

@@ -265,19 +265,9 @@ interface WrapperProps {
   columns: ReadonlyArray<TableColumn>;
   data?: any[];
 }
-interface WrapperProps {
-  source?: string;
-  backTo?: string;
-  backButtonFill?: string;
-  textColor?: string;
-  useWideContainer?: boolean;
-  columns: ReadonlyArray<TableColumn>;
-  data?: any[];
-}
-
 const Wrapper: React.FC<WrapperProps> = ({
   source = "/content/MiscBooks.md",
-  backTo = "/misc",
+  backTo,
   backButtonFill = "#603b61",
   textColor = "#ffefdb",
   useWideContainer = true,

@@ -28,7 +28,6 @@ page:
     topRight: Why
   backButton:
     exists: true
-    to: /software
   actions:
     topLeft:
       type: navigate

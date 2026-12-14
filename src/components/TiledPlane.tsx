@@ -567,7 +567,7 @@ const TiledPlane: React.FC<TiledPlaneProps> = ({ photoPath, parentFolders, backT
     <div className="h-screen w-screen bg-black/90 flex flex-col items-center">
       {/* Back Button */}
       <div className="absolute top-[2vw] left-[2vw] z-10">
-        <BackButton textColor={COLORS.BACK_BUTTON_TEXT} color={COLORS.BACK_BUTTON_PURPLE} to={backTo || ""} />
+        <BackButton textColor={COLORS.BACK_BUTTON_TEXT} color={COLORS.BACK_BUTTON_PURPLE} to={backTo} />
       </div>
 
       {/* Main Container */}
