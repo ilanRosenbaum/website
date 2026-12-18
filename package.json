@@ -28,6 +28,7 @@
     "generate-registry": "node scripts/generate_sierpinski_registry.js",
     "start": "node scripts/start_with_sierpinski_watch.js",
     "build": "react-scripts build",
+    "lint": "eslint --ext .js,.jsx,.ts,.tsx --max-warnings 0 src",
     "test": "react-scripts test",
     "eject": "react-scripts eject",
     "generate-photo-list": "python3 scripts/generate_file_list.py ./public/assets/ /assets/ true > src/photoFiles.ts"

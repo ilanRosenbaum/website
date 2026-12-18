@@ -407,6 +407,7 @@ export function loadSkyView(pageId: string): SkyView {
   const cached = skyViews.get(pageId);
   if (cached) return cached;
   loadHomeConfig();
+  const entries = pageEntries;
   const path: number[] = [];
   const seen = new Set<string>();
   let id = pageId;
@@ -418,7 +419,7 @@ export function loadSkyView(pageId: string): SkyView {
       .flatMap(to => {
         if (!to?.startsWith("/")) return [];
         const parent = to.slice(1) || "home";
-        if (!Object.prototype.hasOwnProperty.call(pageEntries, parent)) return [];
+        if (!Object.prototype.hasOwnProperty.call(entries, parent)) return [];
         const menu = buildViewInput(loadPageEntry(parent), "page");
         const slot = HEX_SECTION_ORDER.findIndex(section => menu.actions?.[section]?.to === childRoute);
         return slot < 0 ? [] : [{ parent, slot }];
