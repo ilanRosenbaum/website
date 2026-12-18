@@ -187,7 +187,8 @@ root.render(
                 "Ceramics/Pièce de Résistance",
                 "Ceramics/Mug & Saucer",
                 "Leather/Knife Drawer Patchwork Thingy",
-                "Ceramics/Sheldon"
+                "Ceramics/Sheldon",
+                "Ceramics/The Guy"
               ]}
             />
           }
